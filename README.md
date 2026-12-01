@@ -32,6 +32,10 @@ Nadina connects university students with IT companies and technical teams. The A
 
 The proposed product modules own their endpoints, application rules, and database writes. Their boundaries are documented in the [technology stack](TECH_STACK.md). Register validation from each assembly that contains its own Minimal API request models. The host does not run SQL schema changes at startup.
 
+## Mobile
+
+The student app is in [`mobile/`](mobile/). It's a React Native app using Expo SDK 58, Expo Router, TanStack Query and TypeScript. It needs Node.js 22 (22.13 or newer) and runs on an Android phone through Expo Go. Until the product endpoints exist, it can run on mock data. See the [mobile README](mobile/README.md) for setup, environment variables and commands.
+
 ## Review material
 
 - [Technology stack](TECH_STACK.md)
