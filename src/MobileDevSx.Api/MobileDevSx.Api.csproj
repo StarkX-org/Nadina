@@ -6,5 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../MobileDevSx.Operations/MobileDevSx.Operations.csproj" />
+    <ProjectReference Include="../MobileDevSx.Organizations/MobileDevSx.Organizations.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
   </ItemGroup>
 </Project>

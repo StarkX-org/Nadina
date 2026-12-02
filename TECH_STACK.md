@@ -1,6 +1,6 @@
 # Nadina technology stack
 
-The backend uses **ASP.NET Core 10 and C# on .NET 10 LTS**, structured as a modular monolith. The runnable foundation includes PostgreSQL connectivity and health probes. The mobile and database choices come from Marah's technology proposal. The table records proposed version baselines. The mobile lead should confirm the Expo and React Native versions against the mobile repository lockfile.
+The backend uses **ASP.NET Core 10 and C# on .NET 10 LTS**, structured as a modular monolith. It includes PostgreSQL connectivity, health probes and the organization workflow. The mobile and database choices come from Marah's technology proposal. The table records version baselines. The mobile lead should confirm the Expo and React Native versions against the mobile repository lockfile.
 
 | Area | Baseline | Rationale |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ Use the package lockfile and `npx expo install` for mobile dependencies. Install
 
 ## Architecture
 
-The API host composes the modules and owns cross-cutting HTTP behavior. Operations is the first implemented module. The product design proposes Identity, Organizations, Publications and Follows modules. Each module owns its write paths and schema. Use module contracts for changes across boundaries and a read projection for the followed feed. Keep the host deployable as one process and use PostgreSQL transactions for lifecycle changes.
+The API host composes Operations and Organizations and owns cross-cutting HTTP behavior. Operations provides the shared PostgreSQL pool and probes. Organizations handles application and review writes and reads the identity, follows and publication schemas to serve organization views. The first implementation also owns student profile onboarding. The product design assigns dedicated boundaries to Identity, Publications and Follows as those features expand. Keep the host deployable as one process and use PostgreSQL transactions for lifecycle changes.
 
 ## References
 
