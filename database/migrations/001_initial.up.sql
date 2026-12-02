@@ -1,5 +1,4 @@
--- Review draft for an empty PostgreSQL 18 database.
-BEGIN;
+-- Apply through database/migrate.sql on PostgreSQL 18.
 
 CREATE SCHEMA identity;
 CREATE SCHEMA organizations;
@@ -89,5 +88,3 @@ CREATE INDEX publications_by_org_idx ON publications.publications (organization_
 CREATE INDEX publications_feed_idx ON publications.publications (published_at DESC, id DESC)
     WHERE visibility = 'published';
 CREATE INDEX follows_org_idx ON follows.follows (organization_id, student_account_id);
-
-COMMIT;
