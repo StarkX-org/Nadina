@@ -4,7 +4,7 @@ Nadina connects university students with IT companies and technical teams. The A
 
 ## Run locally
 
-1. Install a serviced .NET 10 SDK and PostgreSQL 18. Create an empty `nadina_dev` database with a development-only login and apply the initial migration.
+1. Install a serviced .NET 10 SDK and PostgreSQL 18 with `pg_trgm` available. Create an empty `nadina_dev` database with a development-only login and apply the migrations.
 
    ```powershell
    psql -X -h localhost -U nadina_dev -d nadina_dev -f database/migrate.sql

@@ -18,4 +18,12 @@ SELECT EXISTS (SELECT 1 FROM nadina_migrations.applied WHERE version = 1) AS ini
     INSERT INTO nadina_migrations.applied (version, name) VALUES (1, 'initial');
 \endif
 
+SELECT EXISTS (SELECT 1 FROM nadina_migrations.applied WHERE version = 2) AS search_applied \gset
+\if :search_applied
+    \echo Nadina migration 002 already applied.
+\else
+    \ir migrations/002_organization_search.up.sql
+    INSERT INTO nadina_migrations.applied (version, name) VALUES (2, 'organization_search');
+\endif
+
 COMMIT;

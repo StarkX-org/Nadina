@@ -4,6 +4,8 @@ The backend implements current-account and profile endpoints, the organization a
 
 The [permission matrix](ROLES_PERMISSIONS.md) also defines targeted post viewing for administrators during moderation. The admin preview endpoint still needs a route and response contract.
 
+The mobile HTTP client uses the implemented account, student profile, directory, organization details and organization posts routes. Its follow, unfollow and feed methods match the planned routes. The mobile app supports mock data while those routes and live sign-in are pending. [Mobile API client](../mobile/src/api/nadinaApi.ts)
+
 ## Shared rules
 
 - Use HTTPS and JSON at `/api/v1`. The client uses OpenID Connect authorization code with PKCE and sends `Authorization: Bearer <access-token>` on every product request. The identity provider handles token issuance and refresh. Validate tokens against the configured issuer and API audience, then apply server-side application roles and ownership. Mobile stores refresh credentials in secure storage and retries an expired access token once after refreshing.
@@ -71,10 +73,14 @@ Every route is relative to `/api/v1`. `GET` routes have no JSON request body. Fi
 
 ## Errors and retries
 
-Use `application/problem+json` with `type`, `title`, `status`, `traceId` and field-level `errors` where applicable. The HTTP status is authoritative. Use `400` for malformed input or invalid cursors, `401` for missing or invalid access tokens, `403` for role or policy denials, `404` for missing or invisible records, `409` for illegal state transitions or reuse of an idempotency key with different normalized input, `429` for rate limits with `Retry-After`, `500` for unexpected failures, and `503` when database access is unconfigured. Avoid returning stack traces or credentials. The client may retry network failures for `GET`, `PUT`, and `DELETE`. For a publish retry, preserve the original key and request body.
+Use `application/problem+json` with `type`, `title`, `status`, `traceId` and field-level `errors` where applicable. The HTTP status is authoritative. Use `400` for malformed input or invalid cursors, `401` for missing or invalid access tokens, `403` for role or policy denials, `404` for missing or invisible records, `409` for illegal state transitions or reuse of an idempotency key with different normalized input, `415` for an unsupported request content type, `429` for rate limits with `Retry-After`, `500` for unexpected failures, and `503` when database access is unconfigured. Avoid returning stack traces or credentials. The client may retry network failures for `GET`, `PUT`, and `DELETE`. For a publish retry, preserve the original key and request body.
 
 ```json
 {"type":"about:blank","title":"One or more validation errors occurred.","status":400,"traceId":"01JERR5MQ7K1WVCQMADE0B5DKZ","errors":{"title":["Title is required."]}}
 ```
 
-Before integration, Mobile and Backend should review role handling, field names, errors, cursor behavior, and the post retry flow together. Record the identity provider, API audience, preview URL and agreement in the project repository.
+## Mobile and Backend sign-off
+
+- Confirm role handling, field names, errors and pagination with the mobile client. Confirm the publish retry behavior when that route is available.
+- Agree on the provider, test issuer, API audience and native redirect URI. Verify sign-in and token refresh on a real device, then verify `GET /me`, a student read and a permission denial against the preview API.
+- Record the preview URL and the Mobile and Backend agreement. Store credentials outside the repository.

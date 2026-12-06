@@ -55,7 +55,7 @@ Expo puts variables that start with `EXPO_PUBLIC_` into the app bundle when it b
 
 Restart Metro with `npx expo start --clear` after you change `.env`.
 
-Product endpoints aren't implemented in the backend yet, so keep `EXPO_PUBLIC_USE_MOCKS=true` for now. To run the backend locally, see the [root README](../README.md). It listens on `127.0.0.1` by default, so a phone can't reach it. Start it with `--urls http://0.0.0.0:5080` to make it reachable on your LAN.
+Keep `EXPO_PUBLIC_USE_MOCKS=true` for the complete student flow while live sign-in, follow and feed are pending. The backend supports signed-in account and profile requests and organization reads. To test it from a phone on your development network, use `--urls http://0.0.0.0:5080` and set the API base URL to your computer's LAN address. [Backend setup](../README.md)
 
 ## Scripts
 
