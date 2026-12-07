@@ -1,0 +1,67 @@
+# Nadina
+
+Nadina connects university students with IT companies and technical teams. The ASP.NET Core host composes the backend modules into one deployable application. It provides health probes, student onboarding, organization applications and admin review, and organization and publication reads for students.
+
+## Run locally
+
+1. Install a serviced .NET 10 SDK and PostgreSQL 18 with `pg_trgm` available. Create an empty `nadina_dev` database with a development-only login and apply the migrations.
+
+   ```powershell
+   psql -X -h localhost -U nadina_dev -d nadina_dev -f database/migrate.sql
+   ```
+2. Provide `ConnectionStrings__Postgres` through the process environment. In PowerShell, for example, enter the connection string without echoing it:
+
+   ```powershell
+   $env:ConnectionStrings__Postgres = Read-Host 'PostgreSQL connection string' -MaskInput
+   dotnet run --project src/MobileDevSx.Api --urls http://127.0.0.1:5080
+   ```
+
+   Use the Npgsql format `Host=127.0.0.1;Port=5432;Database=nadina_dev;Username=YOUR_USER;Password=YOUR_PASSWORD`. Supply production configuration through the runtime secret store and use TLS with certificate verification for remote PostgreSQL.
+
+3. From another shell, verify the host and the database independently:
+
+   ```powershell
+   curl.exe -i http://127.0.0.1:5080/health/live
+   curl.exe -i http://127.0.0.1:5080/health/ready
+   ```
+
+   Both endpoints return `200 Healthy` when the database is reachable. Readiness returns `503 Unhealthy` when the connection is missing, malformed, or unavailable. Liveness stays healthy. The probes run without product tables. Use an operational network or ingress policy to restrict probe access in deployment.
+
+## Product API access
+
+Set `Authentication__Authority` to the HTTPS metadata authority of the chosen OpenID Connect provider and `Authentication__Audience` to the audience the provider issues for this API. Send its JWT access token as a bearer token. An operator provisions each pilot account in `identity.accounts` with the exact validated token issuer and subject and the assigned application role. The provider and pilot provisioning workflow are pending team decisions.
+
+Deploy replicas with the same ASP.NET Core Data Protection application name and shared, persistent key storage so a cursor issued by one replica can be read by another. [Implemented routes and response formats](docs/API_CONTRACT.md)
+
+## Backend integration tests
+
+Apply the migration to a disposable PostgreSQL database, set `NADINA_TEST_POSTGRES` to its connection string and run from the repository root.
+
+```powershell
+dotnet test tests/MobileDevSx.IntegrationTests -c Release
+```
+
+The tests create synthetic accounts and data and validate signed tokens against test issuer metadata. Dispose of the test database when finished.
+
+## Module boundaries
+
+| Project | Responsibility |
+| --- | --- |
+| `MobileDevSx.Api` | ASP.NET Core composition root, configuration, validation and Problem Details |
+| `MobileDevSx.Operations` | Health endpoints, connection pool registration and PostgreSQL readiness |
+| `MobileDevSx.Organizations` | Organization application and review workflow, student onboarding and student read endpoints |
+
+The API host leaves schema changes to the separate migration command. The technology stack documents the product module boundaries as implementation expands. [Technology stack](TECH_STACK.md)
+
+## Mobile
+
+The student app in `mobile/` uses Expo SDK 58, Expo Router, TanStack Query and TypeScript. It needs Node.js 22 (22.13 or newer), runs on an Android phone through Expo Go and supports mock data. [Mobile setup](mobile/README.md)
+
+## Review material
+
+- [Technology stack](TECH_STACK.md)
+- [MVP scope and user flows](docs/MVP_SCOPE.md)
+- [User roles and permissions](docs/ROLES_PERMISSIONS.md)
+- [Mobile API contract](docs/API_CONTRACT.md)
+- [OpenAPI specification](docs/openapi.yaml)
+- [Database ERD and migration notes](docs/DATABASE.md)
