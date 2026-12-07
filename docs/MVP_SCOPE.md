@@ -13,7 +13,7 @@ University students need one place to find IT companies, university technical te
 | Student | Sign in, create and edit a student profile, discover approved organizations, follow and unfollow, and read organization posts and the followed feed. Student accounts cannot publish. |
 | IT company representative | Sign in with a provisioned publisher account, submit a company profile for approval, edit its description, and publish for approved companies they own. |
 | Technical team representative | Use the same approved-publisher flow for a technical team. |
-| Administrator | Review pending organizations, approve or reject applications, and hide published items. Admin accounts are provisioned separately. |
+| Administrator | Review pending organizations, approve or reject applications, and open or hide a specific post for moderation. Admin accounts are provisioned separately. |
 
 ## Core flows
 
@@ -21,7 +21,7 @@ University students need one place to find IT companies, university technical te
 2. **Discover and follow.** Search or browse approved companies and teams, view an organization and its posts, then follow or unfollow it. Show a Discover action when the followed feed is empty and allow retry if a follow fails.
 3. **Read the feed.** Show visible items from followed, approved organizations in reverse publication order. Support posts, announcements, courses, training opportunities and events as categories of one content item. Opportunity details can include an HTTPS link to the organizer. Show a useful empty state and keep pagination position during retry.
 4. **Organization onboarding and publishing.** A provisioned representative submits a company or team profile, sees its review status, and publishes text content with an optional link once approved. Pending and rejected profiles stay out of discovery. Show the rejection reason. For the pilot, a rejected applicant can submit a new application.
-5. **Administration.** Review a pending application, approve it or reject it with a reason, and hide published content when needed. A repeated or concurrent review returns the recorded outcome or a conflict. A hidden item disappears from the feed, organization listing and detail view.
+5. **Administration.** Review a pending application and approve it or reject it with a reason. Open a specific post for moderation with or without a report and hide it when needed. A repeated or concurrent application review returns the recorded outcome or a conflict. A hidden item disappears from the student feed, organization posts and post detail.
 
 ## First-release acceptance
 
@@ -32,7 +32,7 @@ University students need one place to find IT companies, university technical te
 
 Messaging, comments, reactions, student posts, in-app applications, payments, media uploads, personalized ranking, push notifications and multiple representatives per organization are outside the first release. Full admin user management is also deferred. The pilot requires a documented process for provisioning publisher and admin identities.
 
-**Decisions for the team:** Confirm identity provider, student eligibility verification, pilot publisher provisioning, and whether administrators need a mobile screen or a restricted web console. The operations foundation can run while these decisions are under review.
+The team still needs to confirm the identity provider, student eligibility checks, pilot publisher provisioning and where administrators perform reviews and moderation.
 
 ## Review handoff
 

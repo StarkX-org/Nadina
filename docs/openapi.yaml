@@ -1,8 +1,8 @@
 openapi: 3.1.1
 info:
-  title: Mobile Dev SX API
+  title: Nadina API
   version: 1.0.0-draft
-  description: Draft product contract for Mobile and Backend review. Use HTTPS. Obtain a JWT access token from the selected OpenID Connect issuer with authorization code and PKCE.
+  description: Product contract for Mobile and Backend. Check each operation's implementation status. Use HTTPS. Obtain a JWT access token from the selected OpenID Connect issuer with authorization code and PKCE.
 servers:
   - url: /api/v1
     description: Product API base path on the configured host.
@@ -18,10 +18,11 @@ paths:
   /me:
     get:
       operationId: getMe
+      x-implementation-status: implemented
       summary: Get current account
       tags:
         - Identity
-      description: Any authenticated role can call this route.
+      description: Any provisioned account with a valid access token can call this route.
       responses:
         '200':
           description: Get current account.
@@ -31,13 +32,18 @@ paths:
                 $ref: '#/components/schemas/Me'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /me/student-profile:
     put:
       operationId: upsertStudentProfile
+      x-implementation-status: implemented
       summary: Save student profile
       tags:
         - Identity
@@ -55,10 +61,14 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
       requestBody:
         required: true
         content:
@@ -71,6 +81,7 @@ paths:
   /organizations:
     get:
       operationId: listOrganizations
+      x-implementation-status: implemented
       summary: Browse approved organizations
       tags:
         - Organizations
@@ -92,6 +103,8 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
       parameters:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
@@ -109,6 +122,7 @@ paths:
             $ref: '#/components/schemas/OrganizationKind'
     post:
       operationId: applyForOrganization
+      x-implementation-status: implemented
       summary: Submit an organization application
       tags:
         - Organizations
@@ -126,10 +140,14 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
       requestBody:
         required: true
         content:
@@ -143,6 +161,7 @@ paths:
   /organizations/{id}:
     get:
       operationId: getOrganization
+      x-implementation-status: implemented
       summary: Get an approved organization
       tags:
         - Organizations
@@ -166,10 +185,13 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
     patch:
       operationId: updateOrganizationDescription
+      x-implementation-status: implemented
       summary: Update an organization description
       tags:
         - Organizations
@@ -189,10 +211,14 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
       requestBody:
@@ -204,6 +230,7 @@ paths:
   /organizations/{id}/posts:
     get:
       operationId: listOrganizationPosts
+      x-implementation-status: implemented
       summary: Read published organization posts
       tags:
         - Publications
@@ -227,12 +254,15 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
     post:
       operationId: publishOrganizationPost
+      x-implementation-status: planned
       summary: Publish an organization post
       tags:
         - Publications
@@ -281,6 +311,7 @@ paths:
   /me/follows/{organizationId}:
     put:
       operationId: followOrganization
+      x-implementation-status: planned
       summary: Follow an approved organization
       tags:
         - Follows
@@ -304,6 +335,7 @@ paths:
         - $ref: '#/components/parameters/FollowOrganizationId'
     delete:
       operationId: unfollowOrganization
+      x-implementation-status: planned
       summary: Remove an organization follow
       tags:
         - Follows
@@ -326,6 +358,7 @@ paths:
   /me/feed:
     get:
       operationId: getStudentFeed
+      x-implementation-status: planned
       summary: Read the followed feed
       tags:
         - Follows
@@ -353,6 +386,7 @@ paths:
   /posts/{id}:
     get:
       operationId: getPublication
+      x-implementation-status: implemented
       summary: Read a published item
       tags:
         - Publications
@@ -376,11 +410,14 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
       parameters:
         - $ref: '#/components/parameters/PublicationId'
   /me/organizations:
     get:
       operationId: getManagedOrganizations
+      x-implementation-status: implemented
       summary: List owned organizations
       tags:
         - Organizations
@@ -400,9 +437,12 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /admin/organizations:
     get:
       operationId: listOrganizationReviews
+      x-implementation-status: implemented
       summary: List organization applications
       tags:
         - Administration
@@ -424,6 +464,8 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
       parameters:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
@@ -436,6 +478,7 @@ paths:
   /admin/organizations/{id}/decision:
     put:
       operationId: reviewOrganization
+      x-implementation-status: implemented
       summary: Approve or reject an application
       tags:
         - Administration
@@ -457,10 +500,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
       requestBody:
@@ -475,6 +522,7 @@ paths:
   /admin/posts/{id}/visibility:
     put:
       operationId: hidePublication
+      x-implementation-status: planned
       summary: Hide a published item
       tags:
         - Administration
@@ -573,7 +621,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
     Forbidden:
-      description: The caller lacks the required role or student profile.
+      description: The caller has no provisioned account, required role, or required student profile.
       content:
         application/problem+json:
           schema:
@@ -586,6 +634,12 @@ components:
             $ref: '#/components/schemas/Problem'
     Conflict:
       description: The request conflicts with the saved state or idempotency key.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UnsupportedMediaType:
+      description: Expected a JSON request body.
       content:
         application/problem+json:
           schema:
@@ -603,6 +657,12 @@ components:
             type: string
     UnexpectedError:
       description: An unexpected server error occurred.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ServiceUnavailable:
+      description: Database access is unconfigured.
       content:
         application/problem+json:
           schema:

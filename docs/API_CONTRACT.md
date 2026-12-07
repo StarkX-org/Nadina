@@ -1,14 +1,16 @@
 # Mobile API contract v1
 
-**Review status:** Proposed for agreement between Mobile and Backend. The product routes below specify intended behavior. The foundation implements the health probes documented in the [README](../README.md). Import the [OpenAPI 3.1 specification](openapi.yaml) to review operations or build mobile mocks.
+The backend implements current-account and profile endpoints, the organization application and admin review workflow, and student reads for the organization directory, organization details, organization posts and individual visible posts. Follow and unfollow, the feed, publishing and post moderation remain planned. Import the OpenAPI 3.1 specification to review operations or build mobile mocks. [OpenAPI specification](openapi.yaml)
 
 The [permission matrix](ROLES_PERMISSIONS.md) also defines targeted post viewing for administrators during moderation. The admin preview endpoint still needs a route and response contract.
+
+The mobile HTTP client uses the implemented account, student profile, directory, organization details and organization posts routes. Its follow, unfollow and feed methods match the planned routes. The mobile app supports mock data while those routes and live sign-in are pending. [Mobile API client](../mobile/src/api/nadinaApi.ts)
 
 ## Shared rules
 
 - Use HTTPS and JSON at `/api/v1`. The client uses OpenID Connect authorization code with PKCE and sends `Authorization: Bearer <access-token>` on every product request. The identity provider handles token issuance and refresh. Validate tokens against the configured issuer and API audience, then apply server-side application roles and ownership. Mobile stores refresh credentials in secure storage and retries an expired access token once after refreshing.
 - IDs are UUID strings. Timestamps use RFC 3339 UTC. Use camelCase JSON. Lists return `{ "items": [], "nextCursor": null }` for an empty result. `limit` is an optional integer from 1 to 50, default 20. `cursor` is opaque and bound to the route, principal and filters. `nextCursor` is null at the end. Feed and post lists sort by `publishedAt DESC, id DESC`. Directory sorts by `name ASC, id ASC`. Admin queue sorts by `createdAt ASC, id ASC`. Do not infer totals from a page.
-- Except for `/me` and `/me/student-profile`, student routes require a saved profile. Return `403` after valid sign-in when the caller lacks a role or must complete onboarding. Use `404` for missing or invisible resources, including a publisher requesting a resource it does not own. Hidden publications and non-approved organizations do not appear in student reads.
+- Signed-in callers must have a provisioned account for their validated issuer and subject. Except for `/me` and `/me/student-profile`, student routes require a saved profile. Return `403` when no matching account exists, a role is insufficient, or student onboarding is incomplete. Use `404` for missing or invisible resources, including a publisher requesting a resource it does not own. Hidden publications and non-approved organizations do not appear in student reads.
 
 ## Routes
 
@@ -16,7 +18,7 @@ Every route is relative to `/api/v1`. `GET` routes have no JSON request body. Fi
 
 | Method and path | Access | Input | Success |
 | --- | --- | --- | --- |
-| `GET /me` | Signed in | — | `200 Me` with `accountId`, `role` (`student`, `publisher`, `admin`) and `studentProfile` or null |
+| `GET /me` | Provisioned account | — | `200 Me` with `accountId`, `role` (`student`, `publisher`, `admin`) and `studentProfile` or null |
 | `PUT /me/student-profile` | Student | `displayName` (1–100), `university` (1–150) | `200 StudentProfile`, same fields |
 | `GET /organizations` | Onboarded student | `q` (optional case-insensitive name substring, 1–100), `kind` (`company` or `team`, optional), pagination | `200 Page<Organization>` |
 | `GET /organizations/{id}` | Onboarded student | Organization ID | `200 Organization`, approved only |
@@ -71,10 +73,14 @@ Every route is relative to `/api/v1`. `GET` routes have no JSON request body. Fi
 
 ## Errors and retries
 
-Use `application/problem+json` with `type`, `title`, `status`, `traceId` and field-level `errors` where applicable. The HTTP status is authoritative. Use `400` for malformed input or invalid cursors, `401` for missing or invalid access tokens, `403` for role or policy denials, `404` for missing or invisible records, `409` for illegal state transitions or reuse of an idempotency key with different normalized input, `429` for rate limits with `Retry-After`, and `500` for unexpected failures. Avoid returning stack traces or credentials. The client may retry network failures for `GET`, `PUT`, and `DELETE`. For a publish retry, preserve the original key and request body.
+Use `application/problem+json` with `type`, `title`, `status`, `traceId` and field-level `errors` where applicable. The HTTP status is authoritative. Use `400` for malformed input or invalid cursors, `401` for missing or invalid access tokens, `403` for role or policy denials, `404` for missing or invisible records, `409` for illegal state transitions or reuse of an idempotency key with different normalized input, `415` for an unsupported request content type, `429` for rate limits with `Retry-After`, `500` for unexpected failures, and `503` when database access is unconfigured. Avoid returning stack traces or credentials. The client may retry network failures for `GET`, `PUT`, and `DELETE`. For a publish retry, preserve the original key and request body.
 
 ```json
 {"type":"about:blank","title":"One or more validation errors occurred.","status":400,"traceId":"01JERR5MQ7K1WVCQMADE0B5DKZ","errors":{"title":["Title is required."]}}
 ```
 
-Before integration, Mobile and Backend should review role handling, field names, errors, cursor behavior, and the post retry flow together. Record the identity provider, API audience, preview URL and agreement in the project repository.
+## Mobile and Backend sign-off
+
+- Confirm role handling, field names, errors and pagination with the mobile client. Confirm the publish retry behavior when that route is available.
+- Agree on the provider, test issuer, API audience and native redirect URI. Verify sign-in and token refresh on a real device, then verify `GET /me`, a student read and a permission denial against the preview API.
+- Record the preview URL and the Mobile and Backend agreement. Store credentials outside the repository.
