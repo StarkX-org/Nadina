@@ -22,6 +22,7 @@ public sealed partial class OrganizationContractTests
         using var admin = host.Client("admin");
 
         var approved = await CreateOrganization(publisher, admin, "Followed");
+        var alsoFollowed = await CreateOrganization(publisher, admin, "Also followed");
         var unfollowed = await CreateOrganization(publisher, admin, "Unfollowed");
         var pending = (await Apply(publisher, "Pending", "team")).GetProperty("id").GetGuid();
         var route = $"me/follows/{approved}";
@@ -49,6 +50,7 @@ public sealed partial class OrganizationContractTests
             readFollows.Parameters.AddWithValue("org", approved);
             Assert.Equal(1L, await readFollows.ExecuteScalarAsync());
         }
+        await NoContent(await student.PutAsync($"me/follows/{alsoFollowed}", null));
 
         var ids = new[] { Guid.NewGuid(), Guid.NewGuid() }.OrderDescending().ToArray();
         var hidden = Guid.NewGuid();
@@ -58,14 +60,15 @@ public sealed partial class OrganizationContractTests
               SELECT id, @pending FROM identity.accounts WHERE issuer = @issuer AND subject = 'student';
             INSERT INTO publications.publications(id, organization_id, idempotency_key, category, title, body, published_at)
               VALUES (@first, @approved, gen_random_uuid(), 'post', 'First', 'Fixture', '2026-12-01T12:00:00Z'),
-                     (@second, @approved, gen_random_uuid(), 'course', 'Second', 'Fixture', '2026-12-01T12:00:00Z'),
+                     (@second, @alsoFollowed, gen_random_uuid(), 'course', 'Second', 'Fixture', '2026-12-01T12:00:00Z'),
                      (@pendingPost, @pending, gen_random_uuid(), 'post', 'Pending', 'Fixture', '2026-12-02T12:00:00Z'),
                      (gen_random_uuid(), @unfollowed, gen_random_uuid(), 'post', 'Unfollowed', 'Fixture', '2026-12-02T12:00:00Z');
             INSERT INTO publications.publications(id, organization_id, idempotency_key, category, title, body, visibility, hidden_by, hidden_at)
               SELECT @hidden, @approved, gen_random_uuid(), 'post', 'Hidden', 'Fixture', 'hidden', id, CURRENT_TIMESTAMP
               FROM identity.accounts WHERE issuer = @issuer AND subject = 'admin';
             """, ("first", ids[0]), ("second", ids[1]), ("hidden", hidden), ("pendingPost", pendingPost),
-            ("approved", approved), ("pending", pending), ("unfollowed", unfollowed), ("issuer", host.Issuer));
+            ("approved", approved), ("alsoFollowed", alsoFollowed), ("pending", pending),
+            ("unfollowed", unfollowed), ("issuer", host.Issuer));
 
         var page = await FeedPage(student, "me/feed?limit=1");
         var item = Assert.Single(page.GetProperty("items").EnumerateArray());
@@ -91,6 +94,9 @@ public sealed partial class OrganizationContractTests
 
         var deletes = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => student.DeleteAsync(route)));
         foreach (var response in deletes) await NoContent(response);
+        var remaining = await FeedPage(student, "me/feed");
+        Assert.Equal(ids[1], Assert.Single(remaining.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
+        await NoContent(await student.DeleteAsync($"me/follows/{alsoFollowed}"));
         Assert.Empty((await FeedPage(student, "me/feed")).GetProperty("items").EnumerateArray());
         var details = await Json(await student.GetAsync($"organizations/{approved}"), HttpStatusCode.OK,
             "id", "kind", "name", "description", "isFollowed");
@@ -123,6 +129,7 @@ public sealed partial class OrganizationContractTests
         await Problem(await Publish(publisher, org, key, content with { title = " " }), HttpStatusCode.BadRequest);
         await Problem(await Publish(publisher, org, key, content with { body = new string('a', 5001) }), HttpStatusCode.BadRequest);
         await Problem(await Publish(publisher, org, key, content with { externalUrl = "http://example.org" }), HttpStatusCode.BadRequest);
+        await Problem(await Publish(publisher, org, key, content with { externalUrl = "https://demo@example.org" }), HttpStatusCode.BadRequest);
 
         var concurrent = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Publish(publisher, org, key, content)));
         var createdResponse = Assert.Single(concurrent, r => r.StatusCode == HttpStatusCode.Created);
@@ -137,6 +144,11 @@ public sealed partial class OrganizationContractTests
             Assert.Equal(post, retry.GetProperty("id").GetGuid());
         }
         await Problem(await Publish(publisher, org, key, content with { title = "Changed" }), HttpStatusCode.Conflict);
+        var otherOrg = await CreateOrganization(publisher, admin, "Separate publish keys");
+        var differentContent = await Task.WhenAll(Publish(publisher, otherOrg, key, content),
+            Publish(publisher, otherOrg, key, content with { title = "Different request" }));
+        await Json(Assert.Single(differentContent, r => r.StatusCode == HttpStatusCode.Created), HttpStatusCode.Created, PublicationFields);
+        await Problem(Assert.Single(differentContent, r => r.StatusCode == HttpStatusCode.Conflict), HttpStatusCode.Conflict);
         await NoContent(await student.PutAsync($"me/follows/{org}", null));
         Assert.Single((await FeedPage(student, "me/feed")).GetProperty("items").EnumerateArray());
 
