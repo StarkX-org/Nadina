@@ -29,7 +29,7 @@ The representative supplies the organization type and name and can add a descrip
 
 - The API checks the publisher role, organization ownership, and approval status before allowing publication.
 - The student feed shows visible posts from approved organizations the student follows. Organization and post detail views show visible content from approved organizations.
-- An administrator can open a specific post in the admin panel for moderation with or without a report. Hiding the post removes it from every student view. Record the responsible administrator and timestamp for approval, rejection, and hiding. The moderation preview still needs a route in the [API contract](API_CONTRACT.md).
+- An administrator can open a specific post via `GET /api/v1/admin/posts/{id}`, with or without a report. Hiding the post removes it from every student view. Approval, rejection and hiding record the responsible administrator and timestamp. [API contract](API_CONTRACT.md)
 - The team still needs to decide on publication editing or deletion, account deactivation or suspension, organization reinstatement, admin announcements, follower lists, role management, additional application fields, and a full audit log interface.
 
 Before store submission, confirm the applicable reporting, blocking, moderation, and account deletion requirements for the intended release.
