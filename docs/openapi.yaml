@@ -880,6 +880,7 @@ components:
           minLength: 1
           maxLength: 5000
         externalUrl:
+          description: Absolute HTTPS URL without embedded credentials. Omit it or pass null for a post without a link.
           anyOf:
             - type: string
               maxLength: 2048
