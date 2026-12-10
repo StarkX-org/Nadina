@@ -1,6 +1,6 @@
 # Nadina
 
-Nadina connects university students with IT companies and technical teams. The ASP.NET Core host composes the backend modules into one deployable application. It provides health probes, student onboarding, organization applications and admin review, and organization and publication reads for students.
+Nadina connects university students with IT companies and technical teams. The ASP.NET Core host composes the backend modules into one deployable application. It provides health probes, student onboarding, organization discovery, follows and the feed, organization applications, publishing, and administrator review and moderation.
 
 ## Run locally
 
@@ -49,13 +49,13 @@ The tests create synthetic accounts and data and validate signed tokens against 
 | --- | --- |
 | `MobileDevSx.Api` | ASP.NET Core composition root, configuration, validation and Problem Details |
 | `MobileDevSx.Operations` | Health endpoints, connection pool registration and PostgreSQL readiness |
-| `MobileDevSx.Organizations` | Organization application and review workflow, student onboarding and student read endpoints |
+| `MobileDevSx.Organizations` | Organization and identity workflows, with dedicated Follows and Publications endpoints and stores |
 
 The API host leaves schema changes to the separate migration command. The technology stack documents the product module boundaries as implementation expands. [Technology stack](TECH_STACK.md)
 
 ## Mobile
 
-The student app in `mobile/` uses Expo SDK 58, Expo Router, TanStack Query and TypeScript. It needs Node.js 22 (22.13 or newer), runs on an Android phone through Expo Go and supports mock data. [Mobile setup](mobile/README.md)
+The student app lives on the `front` branch. It uses Expo SDK 58, Expo Router, TanStack Query and TypeScript. It needs Node.js 22 (22.13 or newer), runs on an Android phone through Expo Go and supports mock data. [Mobile setup](https://github.com/StarkX-org/Nadina/blob/front/mobile/README.md)
 
 ## Review material
 

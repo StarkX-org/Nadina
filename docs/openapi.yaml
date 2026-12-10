@@ -262,7 +262,7 @@ paths:
         - $ref: '#/components/parameters/Cursor'
     post:
       operationId: publishOrganizationPost
-      x-implementation-status: planned
+      x-implementation-status: implemented
       summary: Publish an organization post
       tags:
         - Publications
@@ -290,10 +290,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -311,7 +315,7 @@ paths:
   /me/follows/{organizationId}:
     put:
       operationId: followOrganization
-      x-implementation-status: planned
+      x-implementation-status: implemented
       summary: Follow an approved organization
       tags:
         - Follows
@@ -331,15 +335,17 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
       parameters:
         - $ref: '#/components/parameters/FollowOrganizationId'
     delete:
       operationId: unfollowOrganization
-      x-implementation-status: planned
+      x-implementation-status: implemented
       summary: Remove an organization follow
       tags:
         - Follows
-      description: Requires an authenticated student with a saved profile. An absent follow succeeds.
+      description: Requires an authenticated student with a saved profile. An absent follow succeeds even if the organization is missing or invisible.
       responses:
         '204':
           description: Remove an organization follow.
@@ -353,12 +359,14 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
       parameters:
         - $ref: '#/components/parameters/FollowOrganizationId'
   /me/feed:
     get:
       operationId: getStudentFeed
-      x-implementation-status: planned
+      x-implementation-status: implemented
       summary: Read the followed feed
       tags:
         - Follows
@@ -380,6 +388,8 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
       parameters:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
@@ -390,7 +400,7 @@ paths:
       summary: Read a published item
       tags:
         - Publications
-      description: Requires an authenticated student with a saved profile. The post must be visible and its organization approved.
+      description: Requires an authenticated student with a saved profile. The post must be visible and its organization approved. The caller may open it without following the organization.
       responses:
         '200':
           description: Read a published item.
@@ -519,17 +529,21 @@ paths:
             example:
               status: rejected
               reason: Please provide a public team profile.
-  /admin/posts/{id}/visibility:
-    put:
-      operationId: hidePublication
-      x-implementation-status: planned
-      summary: Hide a published item
+  /admin/posts/{id}:
+    get:
+      operationId: getPublicationForModeration
+      x-implementation-status: implemented
+      summary: Read a specific publication for moderation
       tags:
         - Administration
-      description: Requires an authenticated administrator. An already hidden item succeeds.
+      description: Requires an authenticated administrator. Reads a specific published or hidden item with or without a report.
       responses:
-        '204':
-          description: Hide a published item.
+        '200':
+          description: Publication for moderation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Publication'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -542,6 +556,37 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+      parameters:
+        - $ref: '#/components/parameters/PublicationId'
+  /admin/posts/{id}/visibility:
+    put:
+      operationId: hidePublication
+      x-implementation-status: implemented
+      summary: Hide a published item
+      tags:
+        - Administration
+      description: Requires an authenticated administrator. An already hidden item succeeds and retains the original moderation record.
+      responses:
+        '204':
+          description: Hide a published item.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
       parameters:
         - $ref: '#/components/parameters/PublicationId'
       requestBody:
@@ -602,7 +647,7 @@ components:
     IdempotencyKey:
       name: Idempotency-Key
       in: header
-      description: Reuse this key and payload for a publish retry.
+      description: Use one UUID per publish request within an organization. Reuse the key and payload for a retry.
       required: true
       schema:
         type: string

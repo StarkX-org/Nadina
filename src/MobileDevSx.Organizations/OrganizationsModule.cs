@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace MobileDevSx.Organizations;
 
-public static class OrganizationsModule
+public static partial class OrganizationsModule
 {
     private const string Student = "student";
     private const string Publisher = "publisher";
@@ -16,8 +16,11 @@ public static class OrganizationsModule
 
     public static IServiceCollection AddOrganizations(this IServiceCollection services)
     {
+        services.AddSingleton<ProductDatabase>();
         services.AddSingleton<OrganizationStore>();
         services.AddSingleton<OrganizationCursor>();
+        services.AddSingleton<FollowsStore>();
+        services.AddSingleton<PublicationStore>();
         return services;
     }
 
@@ -28,8 +31,8 @@ public static class OrganizationsModule
         Map(api, "PUT", "/me/student-profile", SaveProfile, Student);
         Map(api, "GET", "/organizations", Directory, Student, requiresProfile: true);
         Map(api, "GET", "/organizations/{id}", FindOrganization, Student, requiresProfile: true);
-        Map(api, "GET", "/organizations/{id}/posts", Posts, Student, requiresProfile: true);
-        Map(api, "GET", "/posts/{id}", FindPost, Student, requiresProfile: true);
+        MapFollows(api);
+        MapPublications(api);
         Map(api, "GET", "/me/organizations", Owned, Publisher);
         Map(api, "POST", "/organizations", Apply, Publisher);
         Map(api, "PATCH", "/organizations/{id}", UpdateDescription, Publisher);
@@ -50,13 +53,13 @@ public static class OrganizationsModule
                 return Results.Challenge();
             }
 
-            var store = context.RequestServices.GetRequiredService<OrganizationStore>();
-            if (!store.IsConfigured)
+            if (!context.RequestServices.GetRequiredService<ProductDatabase>().IsConfigured)
             {
                 return Results.Problem(statusCode: 503, title: "Service unavailable");
             }
 
-            var account = await store.Account(issuer, subject, context.RequestAborted);
+            var account = await context.RequestServices.GetRequiredService<OrganizationStore>()
+                .Account(issuer, subject, context.RequestAborted);
             if (account is null || (requiredRole is not null && account.Role != requiredRole) ||
                 (requiresProfile && account.StudentProfile is null))
             {
@@ -96,26 +99,6 @@ public static class OrganizationsModule
     private static async Task<IResult> FindOrganization(HttpContext ctx, Guid id, OrganizationStore store, CancellationToken cancel)
     {
         var result = await store.FindApproved(Account(ctx).AccountId, id, cancel);
-        return result is null ? Results.NotFound() : Results.Ok(result);
-    }
-
-    private static async Task<IResult> Posts(HttpContext ctx, Guid id, OrganizationStore store, OrganizationCursor codec,
-        CancellationToken cancel, int limit = 20, string? cursor = null)
-    {
-        if (!ValidLimit(limit)) return LimitError();
-        var accountId = Account(ctx).AccountId;
-        var filter = id.ToString("N");
-        const string route = "organization-posts";
-        var position = cursor is null ? null : codec.Read<TimePosition>(accountId, route, filter, cursor);
-        if (cursor is not null && position is null) return CursorError();
-        var items = await store.Posts(id, position, limit + 1, cancel);
-        return items is null ? Results.NotFound() :
-            Results.Ok(codec.Page(items, limit, accountId, route, filter, p => new TimePosition(p.PublishedAt, p.Id)));
-    }
-
-    private static async Task<IResult> FindPost(Guid id, OrganizationStore store, CancellationToken cancel)
-    {
-        var result = await store.FindPublishedPost(id, cancel);
         return result is null ? Results.NotFound() : Results.Ok(result);
     }
 
