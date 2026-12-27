@@ -32,6 +32,8 @@ export type Theme = {
   colors: ThemeColors;
   /** All gradients run top-left to bottom-right: use `gradientStart` / `gradientEnd`. */
   gradients: ThemeGradients;
+  /** Background colours for first-letter circles, picked consistently per organization id. */
+  avatarColors: readonly string[];
   spacing: { xs: number; sm: number; md: number; lg: number; xl: number };
   radius: { sm: number; md: number; pill: number };
   fontSize: { sm: number; md: number; lg: number; xl: number };
@@ -61,6 +63,7 @@ export const lightTheme: Theme = {
     teamTile: ['#7396DB', '#3F63A8'],
     header: ['#2D4A82', '#13274C'],
   },
+  avatarColors: ['#13274C', '#800C1F', '#3F63A8', '#1F7A6B', '#9A1B3C'],
   spacing: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },
   radius: { sm: 12, md: 20, pill: 999 },
   fontSize: { sm: 13, md: 16, lg: 18, xl: 22 },

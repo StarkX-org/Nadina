@@ -19,6 +19,8 @@ export type ButtonProps = {
    * `compact`: small solid deep-red pill, e.g. Follow on a card.
    */
   variant?: ButtonVariant;
+  /** Screen-reader label when the visible label is not specific enough. Defaults to `label`. */
+  accessibilityLabel?: string;
 };
 
 const COMPACT_HEIGHT = 32;
@@ -33,6 +35,7 @@ export function Button({
   icon,
   iconPosition = 'left',
   variant = 'primary',
+  accessibilityLabel,
 }: ButtonProps) {
   const theme = useTheme();
   const compact = variant === 'compact';
@@ -50,7 +53,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
