@@ -4,7 +4,7 @@ Nadina connects university students with IT companies and technical teams. The A
 
 ## Run locally
 
-1. Install a serviced .NET 10 SDK and PostgreSQL 18 with `pg_trgm` available. Create an empty `nadina_dev` database with a development-only login and apply the migrations.
+1. Install a serviced .NET 10 SDK with runtime 10.0.16 or newer and PostgreSQL 18 with `pg_trgm` available. Create an empty `nadina_dev` database with a development-only login and apply the migrations.
 
    ```powershell
    psql -X -h localhost -U nadina_dev -d nadina_dev -f database/migrate.sql
@@ -29,7 +29,15 @@ Nadina connects university students with IT companies and technical teams. The A
 
 ## Product API access
 
-Set `Authentication__Authority` to the HTTPS metadata authority of the chosen OpenID Connect provider and `Authentication__Audience` to the audience the provider issues for this API. Send its JWT access token as a bearer token. An operator provisions each pilot account in `identity.accounts` with the exact validated token issuer and subject and the assigned application role. The provider and pilot provisioning workflow are pending team decisions.
+Set `Authentication__Authority` to the HTTPS metadata authority of the chosen OpenID Connect provider and `Authentication__Audience` to the exact audience the provider issues for the API. Send the JWT access token as a bearer token. The provider and deployment settings are team decisions.
+
+After applying the migrations, a database operator provisions each approved pilot account. Use the exact issuer and subject from the identity provider's approved pilot roster. Choose `student`, `publisher` or `admin` according to that roster. For example, use a synthetic student in a local database.
+
+```powershell
+psql -X -d nadina_dev -v 'pilot_issuer=https://identity.example.org/' -v 'pilot_subject=pilot-student-01' -v 'pilot_role=student' -f database/provision-pilot-account.sql
+```
+
+Repeating the same issuer, subject and role returns the existing account ID. A conflicting role fails without changing the existing account. A student completes their profile through the API after sign-in. [Role rules](docs/ROLES_PERMISSIONS.md)
 
 Deploy replicas with the same ASP.NET Core Data Protection application name and shared, persistent key storage so a cursor issued by one replica can be read by another. [Implemented routes and response formats](docs/API_CONTRACT.md)
 

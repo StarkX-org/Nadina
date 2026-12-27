@@ -20,6 +20,33 @@ namespace MobileDevSx.IntegrationTests;
 public sealed partial class OrganizationContractTests
 {
     [Fact]
+    public async Task Pilot_authentication_validates_tokens_and_uses_the_provisioned_role()
+    {
+        await using var host = await StartHost();
+        using var wrongIssuer = host.Client("admin", tokenIssuer: "https://unexpected-issuer.example");
+        using var wrongAudience = host.Client("admin", tokenAudience: "nadina-contract-tests/");
+        using var expired = host.Client("admin", expires: DateTime.UtcNow.AddMinutes(-10));
+        using var unprovisioned = host.Client("new-publisher");
+        using var student = host.Client("student");
+        using var admin = host.Client("admin");
+
+        await Problem(await wrongIssuer.GetAsync("me"), HttpStatusCode.Unauthorized);
+        await Problem(await wrongAudience.GetAsync("me"), HttpStatusCode.Unauthorized);
+        await Problem(await expired.GetAsync("me"), HttpStatusCode.Unauthorized);
+        await Problem(await unprovisioned.GetAsync("me"), HttpStatusCode.Forbidden);
+        await Problem(await student.GetAsync("admin/organizations"), HttpStatusCode.Forbidden);
+        await Json(await admin.GetAsync("admin/organizations"), HttpStatusCode.OK, "items", "nextCursor");
+
+        await Execute(host.Database, """
+            INSERT INTO identity.accounts (issuer, subject, role) VALUES (@issuer, 'new-publisher', 'publisher')
+            """, ("issuer", host.Issuer));
+        var account = await Json(await unprovisioned.GetAsync("me"), HttpStatusCode.OK, "accountId", "role", "studentProfile");
+        Assert.Equal("publisher", account.GetProperty("role").GetString());
+        await Json(await unprovisioned.GetAsync("me/organizations"), HttpStatusCode.OK, "items");
+        await Problem(await unprovisioned.GetAsync("admin/organizations"), HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task Organization_workflow_matches_the_mobile_and_admin_contract()
     {
         await using var host = await StartHost();
@@ -196,7 +223,7 @@ public sealed partial class OrganizationContractTests
         public string Issuer => issuer;
         public string Run => run;
 
-        public HttpClient Client(string? subject, string? tokenAudience = null)
+        public HttpClient Client(string? subject, string? tokenAudience = null, string? tokenIssuer = null, DateTime? expires = null)
         {
             var client = factory.CreateClient();
             client.BaseAddress = new Uri("http://localhost/api/v1/");
@@ -206,8 +233,9 @@ public sealed partial class OrganizationContractTests
                 {
                     Subject = new ClaimsIdentity([new("sub", subject), new("role", "admin")]),
                     Audience = tokenAudience ?? audience,
-                    Issuer = issuer,
-                    Expires = DateTime.UtcNow.AddMinutes(5),
+                    Issuer = tokenIssuer ?? issuer,
+                    NotBefore = expires?.AddMinutes(-5),
+                    Expires = expires ?? DateTime.UtcNow.AddMinutes(5),
                     SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256)
                 });
                 client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
