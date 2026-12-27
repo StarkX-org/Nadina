@@ -93,6 +93,7 @@ export default function FeedScreen() {
     <View style={[styles.root, { backgroundColor: theme.colors.background, paddingTop: insets.top }]}>
       <Tabs.Screen options={{ headerShown: false }} />
       <FlatList
+        testID="feed-list"
         data={items}
         keyExtractor={(post) => post.id}
         renderItem={({ item }) => <FeedPostCard publication={item} onPress={() => openPost(item.id)} />}
