@@ -92,10 +92,13 @@ public sealed partial class OrganizationContractTests
         await Problem(await student.GetAsync("posts/malformed"), HttpStatusCode.BadRequest);
         await Problem(await publisher.GetAsync($"posts/{ids[0]}"), HttpStatusCode.Forbidden);
 
+        await NoContent(await otherStudent.PutAsync(route, null));
         var deletes = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => student.DeleteAsync(route)));
         foreach (var response in deletes) await NoContent(response);
         var remaining = await FeedPage(student, "me/feed");
         Assert.Equal(ids[1], Assert.Single(remaining.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
+        var otherFeed = await FeedPage(otherStudent, "me/feed");
+        Assert.Equal(ids[0], Assert.Single(otherFeed.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
         await NoContent(await student.DeleteAsync($"me/follows/{alsoFollowed}"));
         Assert.Empty((await FeedPage(student, "me/feed")).GetProperty("items").EnumerateArray());
         var details = await Json(await student.GetAsync($"organizations/{approved}"), HttpStatusCode.OK,

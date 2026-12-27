@@ -31,6 +31,8 @@ Nadina connects university students with IT companies and technical teams. The A
 
 Set `Authentication__Authority` to the HTTPS metadata authority of the chosen OpenID Connect provider and `Authentication__Audience` to the exact audience the provider issues for the API. Send the JWT access token as a bearer token. The provider and deployment settings are team decisions.
 
+Pilot access tokens need a valid signature, an unexpired `exp`, the selected provider's `iss`, a stable `sub` and the API's `aud`. Nadina looks up the role by `(iss, sub)` in `identity.accounts`.
+
 After applying the migrations, a database operator provisions each approved pilot account. Use the exact issuer and subject from the identity provider's approved pilot roster. Choose `student`, `publisher` or `admin` according to that roster. For example, use a synthetic student in a local database.
 
 ```powershell
