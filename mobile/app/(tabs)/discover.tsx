@@ -10,6 +10,7 @@ import { OrganizationCard } from '@/features/discover/components/OrganizationCar
 import { SearchField } from '@/features/discover/components/SearchField';
 import { buildOrganizationFilters, hasActiveFilters, SEARCH_DEBOUNCE_MS } from '@/features/discover/filters';
 import { useOrganizations } from '@/features/discover/queries';
+import { useFollowBanner } from '@/features/discover/useFollowBanner';
 import { useDebouncedState } from '@/hooks/useDebouncedState';
 
 /** Room for the raised Discover button, which overlaps the bottom of the list. */
@@ -20,6 +21,7 @@ export default function DiscoverScreen() {
   const insets = useSafeAreaInsets();
   const search = useDebouncedState('', SEARCH_DEBOUNCE_MS);
   const [kind, setKind] = useState<OrganizationKind | null>(null);
+  const followBanner = useFollowBanner();
 
   const filters = useMemo(() => buildOrganizationFilters(search.debounced, kind), [search.debounced, kind]);
   const filtered = hasActiveFilters(filters);
@@ -99,11 +101,12 @@ export default function DiscoverScreen() {
       <View style={{ paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.sm, gap: theme.spacing.md }}>
         <SearchField value={search.value} onChangeText={search.setValue} placeholder="Search companies and teams" />
         <KindTiles selected={kind} onChange={setKind} />
+        {followBanner.message ? <Notice message={followBanner.message} onDismiss={followBanner.dismiss} /> : null}
       </View>
       <FlatList
         data={items}
         keyExtractor={(org) => org.id}
-        renderItem={({ item }) => <OrganizationCard organization={item} />}
+        renderItem={({ item }) => <OrganizationCard organization={item} onFollowResult={followBanner.onResult} />}
         ItemSeparatorComponent={() => <View style={{ height: theme.spacing.sm + 4 }} />}
         ListHeaderComponent={header}
         ListEmptyComponent={renderEmpty}

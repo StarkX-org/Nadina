@@ -2,6 +2,7 @@ import { Link } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Organization } from '@/api/types';
 import { useTheme } from '@/components/ui';
+import type { FollowResult } from '../useFollowBanner';
 import { FollowButton } from './FollowButton';
 import { OrganizationAvatar } from './OrganizationAvatar';
 
@@ -9,13 +10,14 @@ export const kindLabel = (kind: Organization['kind']) => (kind === 'company' ? '
 
 type OrganizationCardProps = {
   organization: Organization;
+  onFollowResult?: (result: FollowResult) => void;
 };
 
 /**
  * White card with the organization's letter, name, kind and description.
  * The Follow button is a sibling of the pressable area, not inside it.
  */
-export function OrganizationCard({ organization }: OrganizationCardProps) {
+export function OrganizationCard({ organization, onFollowResult }: OrganizationCardProps) {
   const theme = useTheme();
   return (
     <View
@@ -49,7 +51,7 @@ export function OrganizationCard({ organization }: OrganizationCardProps) {
           </View>
         </Pressable>
       </Link>
-      <FollowButton organization={organization} />
+      <FollowButton organization={organization} onResult={onFollowResult} />
     </View>
   );
 }
