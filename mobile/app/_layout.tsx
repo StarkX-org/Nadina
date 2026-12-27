@@ -17,6 +17,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
         <Stack.Screen name="organizations/[id]" options={{ title: 'Organization' }} />
+        <Stack.Screen name="posts/[id]" options={{ title: 'Post', headerShown: false }} />
       </Stack>
     </QueryClientProvider>
   );

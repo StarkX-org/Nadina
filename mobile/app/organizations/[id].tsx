@@ -159,7 +159,10 @@ export default function OrganizationScreen() {
         keyExtractor={(post) => post.id}
         renderItem={({ item }) => (
           <View style={{ paddingHorizontal: theme.spacing.md }}>
-            <PublicationCard publication={item} />
+            <PublicationCard
+              publication={item}
+              onPress={() => router.push({ pathname: '/posts/[id]', params: { id: item.id } })}
+            />
           </View>
         )}
         ItemSeparatorComponent={() => <View style={{ height: theme.spacing.sm + 4 }} />}
