@@ -79,6 +79,11 @@ export const mockNadinaApi: NadinaApi = {
     return delay(paginate(posts, params), signal);
   },
 
+  getPost: (id, signal) => {
+    const post = publications.find((p) => p.id === id && p.visibility === 'published');
+    return post ? delay(post, signal) : Promise.reject(notFound(`/posts/${id}`));
+  },
+
   followOrganization: (id) => {
     const org = findOrganization(id);
     if (!org) return Promise.reject(notFound(`/me/follows/${id}`));
