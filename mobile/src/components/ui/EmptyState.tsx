@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { IconName } from './Icon';
+import { StateCard } from './StateCard';
 import { useTheme } from './theme';
 
 export type EmptyStateProps = {
@@ -7,16 +9,18 @@ export type EmptyStateProps = {
   message?: string;
   /** Optional call to action, e.g. a button that opens Discover. */
   action?: ReactNode;
+  /** Feather icon in the round badge. Default `search`. */
+  icon?: IconName;
   style?: StyleProp<ViewStyle>;
 };
 
-export function EmptyState({ title, message, action, style }: EmptyStateProps) {
+export function EmptyState({ title, message, action, icon = 'search', style }: EmptyStateProps) {
   const theme = useTheme();
   return (
-    <View style={[styles.container, { padding: theme.spacing.lg, gap: theme.spacing.sm }, style]}>
+    <StateCard icon={icon} iconStyle="gradient" style={style}>
       <Text
         accessibilityRole="header"
-        style={[styles.center, { color: theme.colors.text, fontSize: theme.fontSize.lg, fontWeight: '600' }]}
+        style={[styles.center, { color: theme.colors.text, fontSize: theme.fontSize.xl, fontWeight: '700' }]}
       >
         {title}
       </Text>
@@ -25,12 +29,11 @@ export function EmptyState({ title, message, action, style }: EmptyStateProps) {
           {message}
         </Text>
       ) : null}
-      {action ? <View style={{ marginTop: theme.spacing.sm }}>{action}</View> : null}
-    </View>
+      {action ? <View style={{ marginTop: theme.spacing.md }}>{action}</View> : null}
+    </StateCard>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
 });
