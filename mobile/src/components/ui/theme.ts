@@ -1,9 +1,7 @@
-import { useColorScheme } from 'react-native';
-
 /**
- * Minimal design tokens. Placeholder values until the Figma designs land;
- * components read colors and spacing only through `useTheme()`, so swapping
- * the palette here restyles every shared component.
+ * Design tokens for the Nadina design. Components read colors, gradients and
+ * spacing only through `useTheme()`, so changing a value here restyles every
+ * shared component.
  */
 
 export type ThemeColors = {
@@ -15,49 +13,60 @@ export type ThemeColors = {
   onPrimary: string;
   danger: string;
   border: string;
+  navy: string;
+  primarySoft: string;
+  tabInactive: string;
+};
+
+/** At least two stops, the shape `expo-linear-gradient` expects for `colors`. */
+export type GradientStops = readonly [string, string, ...string[]];
+
+export type ThemeGradients = {
+  action: GradientStops;
+  companyTile: GradientStops;
+  teamTile: GradientStops;
+  header: GradientStops;
 };
 
 export type Theme = {
   colors: ThemeColors;
+  /** All gradients run top-left to bottom-right: use `gradientStart` / `gradientEnd`. */
+  gradients: ThemeGradients;
   spacing: { xs: number; sm: number; md: number; lg: number; xl: number };
-  radius: { sm: number; md: number };
+  radius: { sm: number; md: number; pill: number };
   fontSize: { sm: number; md: number; lg: number; xl: number };
 };
 
-const shared = {
-  spacing: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },
-  radius: { sm: 6, md: 12 },
-  fontSize: { sm: 13, md: 16, lg: 18, xl: 22 },
-} as const;
+/** Start and end points for a top-left to bottom-right `LinearGradient`. */
+export const gradientStart = { x: 0, y: 0 } as const;
+export const gradientEnd = { x: 1, y: 1 } as const;
 
 export const lightTheme: Theme = {
-  ...shared,
   colors: {
-    background: '#FFFFFF',
-    surface: '#F4F6F8',
-    text: '#111827',
-    textMuted: '#6B7280',
-    primary: '#2563EB',
+    background: '#F7F4EE',
+    surface: '#FFFFFF',
+    text: '#0B1A33',
+    textMuted: '#6B7289',
+    primary: '#800C1F',
     onPrimary: '#FFFFFF',
-    danger: '#DC2626',
-    border: '#E5E7EB',
+    danger: '#800C1F',
+    border: '#E8E3D8',
+    navy: '#13274C',
+    primarySoft: '#F9E7E9',
+    tabInactive: '#8D93A8',
   },
+  gradients: {
+    action: ['#FF8A3D', '#D42A30'],
+    companyTile: ['#B01C33', '#6E0A1B'],
+    teamTile: ['#7396DB', '#3F63A8'],
+    header: ['#2D4A82', '#13274C'],
+  },
+  spacing: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },
+  radius: { sm: 12, md: 20, pill: 999 },
+  fontSize: { sm: 13, md: 16, lg: 18, xl: 22 },
 };
 
-export const darkTheme: Theme = {
-  ...shared,
-  colors: {
-    background: '#0B0F17',
-    surface: '#161B26',
-    text: '#F3F4F6',
-    textMuted: '#9CA3AF',
-    primary: '#60A5FA',
-    onPrimary: '#0B0F17',
-    danger: '#F87171',
-    border: '#273042',
-  },
-};
-
+/** The design has no dark version, so this always returns the light theme. */
 export function useTheme(): Theme {
-  return useColorScheme() === 'dark' ? darkTheme : lightTheme;
+  return lightTheme;
 }

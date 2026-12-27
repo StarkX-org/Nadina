@@ -1,6 +1,8 @@
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 import { isApiError, isNetworkError } from '@/api/errors';
 import { Button } from './Button';
+import type { IconName } from './Icon';
+import { StateCard } from './StateCard';
 import { useTheme } from './theme';
 
 export type ErrorStateProps = {
@@ -12,6 +14,8 @@ export type ErrorStateProps = {
   retryLabel?: string;
   /** Disable the retry button while a refetch is in flight. */
   retrying?: boolean;
+  /** Feather icon in the round badge. Default `alert-circle`. */
+  icon?: IconName;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -34,30 +38,31 @@ export function ErrorState({
   onRetry,
   retryLabel = 'Try again',
   retrying = false,
+  icon = 'alert-circle',
   style,
 }: ErrorStateProps) {
   const theme = useTheme();
   return (
-    <View
-      style={[styles.container, { padding: theme.spacing.lg, gap: theme.spacing.sm }, style]}
-      accessibilityRole="alert"
-    >
-      <Text
-        style={[styles.center, { color: theme.colors.danger, fontSize: theme.fontSize.lg, fontWeight: '600' }]}
-      >
+    <StateCard icon={icon} iconStyle="soft" accessibilityRole="alert" style={style}>
+      <Text style={[styles.center, { color: theme.colors.text, fontSize: theme.fontSize.xl, fontWeight: '700' }]}>
         {title}
       </Text>
       <Text style={[styles.center, { color: theme.colors.textMuted, fontSize: theme.fontSize.md }]}>
         {message ?? describeError(error)}
       </Text>
       {onRetry ? (
-        <Button label={retryLabel} onPress={onRetry} disabled={retrying} style={{ marginTop: theme.spacing.sm }} />
+        <Button
+          label={retryLabel}
+          icon="refresh-cw"
+          onPress={onRetry}
+          disabled={retrying}
+          style={{ marginTop: theme.spacing.md }}
+        />
       ) : null}
-    </View>
+    </StateCard>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
 });
