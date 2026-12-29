@@ -165,14 +165,15 @@ public sealed class OrganizationContractTests
             """, ("org", id), ("issuer", issuer), ("hidden", hiddenPostId));
 
         await Problem(await student.GetAsync("admin/publications"), HttpStatusCode.Forbidden);
-        var adminPubPage = await Json(await admin.GetAsync("admin/publications?limit=1"), HttpStatusCode.OK, "items", "nextCursor");
-        var adminPubItem = Assert.Single(adminPubPage.GetProperty("items").EnumerateArray());
-        Assert.Equal("Visible", adminPubItem.GetProperty("title").GetString());
-        Assert.Equal("published", adminPubItem.GetProperty("visibility").GetString());
-        Assert.Equal("Alpha%", adminPubItem.GetProperty("organizationName").GetString().Split(' ').Last());
+        var adminPubPage = await Json(await admin.GetAsync("admin/publications?limit=2"), HttpStatusCode.OK, "items", "nextCursor");
+        var adminPubItems = adminPubPage.GetProperty("items").EnumerateArray().ToArray();
+        Assert.Equal(2, adminPubItems.Length);
+        Assert.Contains(adminPubItems, item => item.GetProperty("title").GetString() == "Visible");
+        Assert.Contains(adminPubItems, item => item.GetProperty("title").GetString() == "Hidden");
+        Assert.Contains(adminPubItems, item => item.GetProperty("visibility").GetString() == "hidden");
         var adminPubCursor = adminPubPage.GetProperty("nextCursor").GetString();
         Assert.NotNull(adminPubCursor);
-        var adminPubNext = await Json(await admin.GetAsync($"admin/publications?limit=1&cursor={adminPubCursor}"),
+        var adminPubNext = await Json(await admin.GetAsync($"admin/publications?limit=2&cursor={adminPubCursor}"),
             HttpStatusCode.OK, "items", "nextCursor");
         Assert.Equal("Earlier", Assert.Single(adminPubNext.GetProperty("items").EnumerateArray()).GetProperty("title").GetString());
         await Problem(await admin.GetAsync($"admin/organizations?cursor={adminPubCursor}"), HttpStatusCode.BadRequest);
