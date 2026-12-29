@@ -34,6 +34,7 @@ public static class OrganizationsModule
         Map(api, "POST", "/organizations", Apply, Publisher);
         Map(api, "PATCH", "/organizations/{id}", UpdateDescription, Publisher);
         Map(api, "GET", "/admin/organizations", Queue, Admin);
+        Map(api, "GET", "/admin/publications", AdminPublications, Admin);
         Map(api, "PUT", "/admin/organizations/{id}/decision", Decide, Admin);
     }
 
@@ -154,6 +155,19 @@ public static class OrganizationsModule
         if (cursor is not null && position is null) return CursorError();
         var items = await store.Queue(status, position, limit + 1, cancel);
         return Results.Ok(codec.Page(items, limit, accountId, route, status, o => new TimePosition(o.CreatedAt, o.Id)));
+    }
+
+    private static async Task<IResult> AdminPublications(HttpContext ctx, OrganizationStore store, OrganizationCursor codec,
+        CancellationToken cancel, int limit = 20, string? cursor = null)
+    {
+        if (!ValidLimit(limit)) return LimitError();
+        var accountId = Account(ctx).AccountId;
+        const string route = "admin-publications";
+        const string filter = "all";
+        var position = cursor is null ? null : codec.Read<TimePosition>(accountId, route, filter, cursor);
+        if (cursor is not null && position is null) return CursorError();
+        var items = await store.AdminPublications(position, limit + 1, cancel);
+        return Results.Ok(codec.Page(items, limit, accountId, route, filter, p => new TimePosition(p.PublishedAt, p.Id)));
     }
 
     private static async Task<IResult> Decide(HttpContext ctx, Guid id, OrganizationDecision body,
