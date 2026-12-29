@@ -552,7 +552,7 @@ paths:
   /admin/posts/{id}/visibility:
     put:
       operationId: hidePublication
-      x-implementation-status: planned
+      x-implementation-status: implemented
       summary: Hide a published item
       tags:
         - Administration
