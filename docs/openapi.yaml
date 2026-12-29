@@ -475,6 +475,36 @@ paths:
           schema:
             $ref: '#/components/schemas/OrganizationStatus'
             default: pending
+  /admin/publications:
+    get:
+      operationId: listAdminPublications
+      x-implementation-status: implemented
+      summary: List all publications for moderation
+      tags:
+        - Administration
+      description: Requires an authenticated administrator. Includes published and hidden posts ordered by publication time and ID descending.
+      responses:
+        '200':
+          description: List publications for moderation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPublicationPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/UnexpectedError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
   /admin/organizations/{id}/decision:
     put:
       operationId: reviewOrganization
@@ -894,6 +924,66 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Organization'
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+            - type: 'null'
+    AdminPublication:
+      type: object
+      required:
+        - id
+        - organizationId
+        - organizationName
+        - category
+        - title
+        - body
+        - externalUrl
+        - visibility
+        - publishedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        organizationName:
+          type: string
+        category:
+          $ref: '#/components/schemas/PublicationCategory'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        body:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        externalUrl:
+          anyOf:
+            - type: string
+              maxLength: 2048
+              format: uri
+            - type: 'null'
+        visibility:
+          type: string
+          enum:
+            - published
+            - hidden
+        publishedAt:
+          type: string
+          format: date-time
+    AdminPublicationPage:
+      type: object
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminPublication'
         nextCursor:
           anyOf:
             - type: string
