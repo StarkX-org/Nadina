@@ -209,6 +209,13 @@ public sealed class OrganizationContractTests
         await Json(await student.GetAsync($"posts/{post.GetProperty("id").GetGuid()}"), HttpStatusCode.OK,
             "id", "organizationId", "category", "title", "body", "externalUrl", "visibility", "publishedAt");
         await Problem(await student.GetAsync($"posts/{hiddenPostId}"), HttpStatusCode.NotFound);
+        var hideRoute = $"admin/posts/{post.GetProperty("id").GetGuid()}/visibility";
+        await Problem(await student.PutAsJsonAsync(hideRoute, new { visibility = "hidden" }), HttpStatusCode.Forbidden);
+        using (var hiddenResponse = await admin.PutAsJsonAsync(hideRoute, new { visibility = "hidden" }))
+            Assert.Equal(HttpStatusCode.NoContent, hiddenResponse.StatusCode);
+        using (var repeatedHide = await admin.PutAsJsonAsync(hideRoute, new { visibility = "hidden" }))
+            Assert.Equal(HttpStatusCode.NoContent, repeatedHide.StatusCode);
+        await Problem(await student.GetAsync($"posts/{post.GetProperty("id").GetGuid()}"), HttpStatusCode.NotFound);
         var empty = await Json(await student.GetAsync($"organizations/{secondId}/posts"), HttpStatusCode.OK, "items", "nextCursor");
         Assert.Empty(empty.GetProperty("items").EnumerateArray());
     }
