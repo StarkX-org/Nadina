@@ -16,3 +16,5 @@ internal sealed record Page<T>(IReadOnlyList<T> Items, string? NextCursor);
 internal sealed record OrganizationApplication(string? Kind, string? Name, string? Description);
 internal sealed record OrganizationDecision(string? Status, JsonElement Reason);
 internal sealed record DescriptionUpdate([property: JsonRequired] string? Description);
+
+internal sealed record VisibilityUpdate(string? Visibility);
