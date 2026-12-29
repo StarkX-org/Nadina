@@ -80,6 +80,25 @@ internal sealed class OrganizationStore(IServiceProvider services)
         return posts;
     }
 
+    public async Task<bool> HidePublication(Guid admin, Guid id, CancellationToken cancel)
+    {
+        await using var command = Command("""
+            UPDATE publications.publications SET visibility = 'hidden', hidden_by = $1, hidden_at = clock_timestamp()
+            WHERE id = $2 AND visibility = 'published'
+            """, Arg(NpgsqlDbType.Uuid, admin), Arg(NpgsqlDbType.Uuid, id));
+        if (await command.ExecuteNonQueryAsync(cancel) == 1) return true;
+        return await One("SELECT id FROM publications.publications WHERE id = $1 AND visibility = 'hidden'",
+            r => r.GetGuid(0), cancel, Arg(NpgsqlDbType.Uuid, id)) is not null;
+    }
+
+    public Task<List<AdminPublication>> AdminPublications(TimePosition? cursor, int count, CancellationToken cancel) => Many("""
+        SELECT p.id, p.organization_id, o.name, p.category, p.title, p.body, p.external_url, p.visibility, p.published_at
+        FROM publications.publications p JOIN organizations.organizations o ON o.id = p.organization_id
+        WHERE ($1 IS NULL OR (p.published_at, p.id) < ($1, $2))
+        ORDER BY p.published_at DESC, p.id DESC LIMIT $3
+        """, MapAdminPublication, cancel, Arg(NpgsqlDbType.TimestampTz, cursor?.Time),
+        Arg(NpgsqlDbType.Uuid, cursor?.Id), Arg(NpgsqlDbType.Integer, count));
+
     public Task<Publication?> FindPublishedPost(Guid id, CancellationToken cancel) => One($"""
         SELECT {PublicationFields} FROM publications.publications p
         JOIN organizations.organizations o ON o.id = p.organization_id AND o.status = 'approved'
