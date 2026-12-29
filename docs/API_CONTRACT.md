@@ -1,6 +1,6 @@
 # Mobile API contract v1
 
-The backend implements current-account and profile endpoints, the organization application and admin review workflow, and student reads for the organization directory, organization details, organization posts and individual visible posts. Follow and unfollow, the feed, publishing and post moderation remain planned. Import the OpenAPI 3.1 specification to review operations or build mobile mocks. [OpenAPI specification](openapi.yaml)
+The backend implements current-account and profile endpoints, the organization application and admin review workflow, and student reads for the organization directory, organization details, organization posts and individual visible posts. Admin publication listing is implemented. Follow and unfollow, the feed, publishing and post moderation remain planned. Import the OpenAPI 3.1 specification to review operations or build mobile mocks. [OpenAPI specification](openapi.yaml)
 
 The [permission matrix](ROLES_PERMISSIONS.md) also defines targeted post viewing for administrators during moderation. The admin preview endpoint still needs a route and response contract.
 
@@ -32,10 +32,11 @@ Every route is relative to `/api/v1`. `GET` routes have no JSON request body. Fi
 | `PATCH /organizations/{id}` | Approved owner | `description` required, nullable, up to 2,000 | `200 ManagedOrganization` |
 | `POST /organizations/{id}/posts` | Approved owner | `category`, `title` (1–160), `body` (1–5,000), optional HTTPS `externalUrl` (up to 2,048) and required `Idempotency-Key` UUID header | `201 Publication`; repeat of the same request returns `200` with the current record, even if it is now hidden |
 | `GET /admin/organizations` | Admin | `status` optional, default `pending`, plus pagination | `200 Page<ManagedOrganization>` |
+| `GET /admin/publications` | Admin | Pagination | `200 Page<AdminPublication>` ordered by `publishedAt DESC, id DESC`, includes published and hidden posts |
 | `PUT /admin/organizations/{id}/decision` | Admin | `status` (`approved` or `rejected`), `reason` required for rejection (1–500), omitted on approval | `200 ManagedOrganization`; an identical repeat returns the recorded result |
 | `PUT /admin/posts/{id}/visibility` | Admin | `{ "visibility": "hidden" }` | `204`, including an already-hidden item |
 
-`Organization` includes `id`, `kind`, `name`, nullable `description` and `isFollowed` for the current student. `ManagedOrganization` includes `id`, `kind`, `name`, nullable `description`, `status`, `createdAt`, nullable `reviewedAt` and nullable `rejectionReason`. `Publication` includes `id`, `organizationId`, `category`, `title`, `body`, nullable `externalUrl`, `visibility` (`published` or `hidden`) and `publishedAt`. Categories are `post`, `announcement`, `course`, `training`, and `event`.
+`Organization` includes `id`, `kind`, `name`, nullable `description` and `isFollowed` for the current student. `ManagedOrganization` includes `id`, `kind`, `name`, nullable `description`, `status`, `createdAt`, nullable `reviewedAt` and nullable `rejectionReason`. `Publication` includes `id`, `organizationId`, `category`, `title`, `body`, nullable `externalUrl`, `visibility` (`published` or `hidden`) and `publishedAt`. `AdminPublication` adds `organizationName` for the admin listing. Categories are `post`, `announcement`, `course`, `training`, and `event`.
 
 ## JSON examples
 
