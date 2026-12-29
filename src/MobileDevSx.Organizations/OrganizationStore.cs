@@ -156,4 +156,6 @@ internal sealed class OrganizationStore(IServiceProvider services)
         r.GetString(4), r.GetDateTime(5), r.IsDBNull(6) ? null : r.GetDateTime(6), OptionalString(r, 7));
     private static Publication MapPublication(NpgsqlDataReader r) => new(r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetString(4),
         OptionalString(r, 5), r.GetString(6), r.GetDateTime(7));
+    private static AdminPublication MapAdminPublication(NpgsqlDataReader r) => new(r.GetGuid(0), r.GetGuid(1), r.GetString(2),
+        r.GetString(3), r.GetString(4), r.GetString(5), OptionalString(r, 6), r.GetString(7), r.GetDateTime(8));
 }
