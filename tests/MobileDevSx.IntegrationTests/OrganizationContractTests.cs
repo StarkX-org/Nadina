@@ -164,6 +164,19 @@ public sealed class OrganizationContractTests
               FROM identity.accounts WHERE issuer = @issuer AND subject = 'admin';
             """, ("org", id), ("issuer", issuer), ("hidden", hiddenPostId));
 
+        await Problem(await student.GetAsync("admin/publications"), HttpStatusCode.Forbidden);
+        var adminPubPage = await Json(await admin.GetAsync("admin/publications?limit=1"), HttpStatusCode.OK, "items", "nextCursor");
+        var adminPubItem = Assert.Single(adminPubPage.GetProperty("items").EnumerateArray());
+        Assert.Equal("Visible", adminPubItem.GetProperty("title").GetString());
+        Assert.Equal("published", adminPubItem.GetProperty("visibility").GetString());
+        Assert.Equal("Alpha%", adminPubItem.GetProperty("organizationName").GetString().Split(' ').Last());
+        var adminPubCursor = adminPubPage.GetProperty("nextCursor").GetString();
+        Assert.NotNull(adminPubCursor);
+        var adminPubNext = await Json(await admin.GetAsync($"admin/publications?limit=1&cursor={adminPubCursor}"),
+            HttpStatusCode.OK, "items", "nextCursor");
+        Assert.Equal("Earlier", Assert.Single(adminPubNext.GetProperty("items").EnumerateArray()).GetProperty("title").GetString());
+        await Problem(await admin.GetAsync($"admin/organizations?cursor={adminPubCursor}"), HttpStatusCode.BadRequest);
+
         var dirRoute = $"organizations?q={run}&limit=1";
         var page = await Json(await student.GetAsync(dirRoute), HttpStatusCode.OK, "items", "nextCursor");
         var item = Assert.Single(page.GetProperty("items").EnumerateArray());
