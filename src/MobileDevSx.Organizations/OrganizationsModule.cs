@@ -35,6 +35,7 @@ public static class OrganizationsModule
         Map(api, "PATCH", "/organizations/{id}", UpdateDescription, Publisher);
         Map(api, "GET", "/admin/organizations", Queue, Admin);
         Map(api, "GET", "/admin/publications", AdminPublications, Admin);
+        Map(api, "PUT", "/admin/posts/{id}/visibility", HidePublication, Admin);
         Map(api, "PUT", "/admin/organizations/{id}/decision", Decide, Admin);
     }
 
@@ -168,6 +169,14 @@ public static class OrganizationsModule
         if (cursor is not null && position is null) return CursorError();
         var items = await store.AdminPublications(position, limit + 1, cancel);
         return Results.Ok(codec.Page(items, limit, accountId, route, filter, p => new TimePosition(p.PublishedAt, p.Id)));
+    }
+
+    private static async Task<IResult> HidePublication(HttpContext ctx, Guid id, VisibilityUpdate body,
+        OrganizationStore store, CancellationToken cancel)
+    {
+        if (body.Visibility?.Trim() != "hidden") return Invalid("visibility", "Choose hidden.");
+        var hidden = await store.HidePublication(Account(ctx).AccountId, id, cancel);
+        return hidden ? Results.NoContent() : Results.NotFound();
     }
 
     private static async Task<IResult> Decide(HttpContext ctx, Guid id, OrganizationDecision body,
