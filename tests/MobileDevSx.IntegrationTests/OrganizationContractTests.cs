@@ -179,6 +179,29 @@ public sealed partial class OrganizationContractTests
         Assert.Empty(empty.GetProperty("items").EnumerateArray());
     }
 
+    [Fact]
+    public async Task Dashboard_cors_allows_configured_origins_and_rejects_unlisted_origins()
+    {
+        await using var host = await StartHost();
+        using var client = host.Client("admin");
+
+        using var allowedRequest = new HttpRequestMessage(HttpMethod.Options, "admin/publications");
+        allowedRequest.Headers.Add("Origin", "https://dashboard.example.test");
+        allowedRequest.Headers.Add("Access-Control-Request-Method", "GET");
+        allowedRequest.Headers.Add("Access-Control-Request-Headers", "authorization");
+        using var allowedResponse = await client.SendAsync(allowedRequest);
+        Assert.Equal(HttpStatusCode.NoContent, allowedResponse.StatusCode);
+        Assert.Equal("https://dashboard.example.test", allowedResponse.Headers.GetValues("Access-Control-Allow-Origin").Single());
+        Assert.Contains("authorization", allowedResponse.Headers.GetValues("Access-Control-Allow-Headers").Single());
+
+        using var deniedRequest = new HttpRequestMessage(HttpMethod.Options, "admin/publications");
+        deniedRequest.Headers.Add("Origin", "https://untrusted.example.test");
+        deniedRequest.Headers.Add("Access-Control-Request-Method", "GET");
+        using var deniedResponse = await client.SendAsync(deniedRequest);
+        Assert.Equal(HttpStatusCode.NoContent, deniedResponse.StatusCode);
+        Assert.False(deniedResponse.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
     private static async Task<ContractHost> StartHost()
     {
         var connectionString = Environment.GetEnvironmentVariable("NADINA_TEST_POSTGRES")
@@ -205,6 +228,7 @@ public sealed partial class OrganizationContractTests
         {
             builder.UseSetting("ConnectionStrings:Postgres", connectionString);
             builder.UseSetting("Authentication:Audience", audience);
+            builder.UseSetting("Cors:AllowedOrigins:0", "https://dashboard.example.test");
             builder.ConfigureServices(services => services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
                 var metadata = new OpenIdConnectConfiguration { Issuer = issuer };
