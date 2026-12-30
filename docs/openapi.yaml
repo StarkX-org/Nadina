@@ -996,7 +996,7 @@ components:
             - type: string
               maxLength: 2048
               format: uri
-              pattern: ^[Hh][Tt][Tt][Pp][Ss]://[^\\s/?#]+
+              pattern: ^[Hh][Tt][Tt][Pp][Ss]://[^\s/?#]+
             - type: 'null'
         visibility:
           type: string
