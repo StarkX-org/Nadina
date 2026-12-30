@@ -24,6 +24,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     options.IncludeErrorDetails = false;
     options.TokenValidationParameters.IgnoreTrailingSlashWhenValidatingAudience = false;
 });
+var dashboardOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options => options.AddPolicy("Dashboard", policy =>
+{
+    if (dashboardOrigins.Length > 0)
+    {
+        policy.WithOrigins(dashboardOrigins).AllowAnyHeader().AllowAnyMethod();
+    }
+}));
 builder.Services.AddAuthorization();
 builder.Services.AddDataProtection();
 builder.Services.AddOrganizations();
@@ -32,6 +40,7 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseCors("Dashboard");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapOperations();
