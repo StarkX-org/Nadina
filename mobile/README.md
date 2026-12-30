@@ -1,6 +1,6 @@
 # Nadina mobile
 
-The Nadina student app for Android and iOS, built with React Native, Expo and TypeScript (strict mode). This is the app foundation: navigation, the shared API client, server-state handling, mocks and shared UI states. The screens are placeholders until the Figma designs are ready.
+The Nadina student app for Android and iOS, built with React Native, Expo and TypeScript (strict mode). It includes navigation, a shared API client, server-state handling, mocks, shared UI states, and student profile setup connected to the backend API.
 
 | Area | Choice |
 | --- | --- |
@@ -55,7 +55,7 @@ Expo puts variables that start with `EXPO_PUBLIC_` into the app bundle when it b
 
 Restart Metro with `npx expo start --clear` after you change `.env`.
 
-Product endpoints aren't implemented in the backend yet, so keep `EXPO_PUBLIC_USE_MOCKS=true` for now. To run the backend locally, see the [root README](../README.md). It listens on `127.0.0.1` by default, so a phone can't reach it. Start it with `--urls http://0.0.0.0:5080` to make it reachable on your LAN.
+The `backend` branch is the canonical backend and implements the student account/profile, organization discovery, follows, feed, and publication routes used by this client. Use `EXPO_PUBLIC_USE_MOCKS=true` while Auth0 sign-in is not configured; the HTTP client requires a valid bearer token for product routes. The pilot identity provider decision is **Auth0 Free**. The Auth0 tenant, Native application client ID, and issuer URL still need to be created/configured. The API audience is `https://nadina-api`; set the backend `Authentication__Authority` to the exact Auth0 issuer and `Authentication__Audience` to that audience. Do not put a client secret in the mobile app. To run the backend locally, see the [root README](../README.md). It listens on `127.0.0.1` by default, so a phone can't reach it. Start it with `--urls http://0.0.0.0:5080` to make it reachable on your LAN.
 
 ## Scripts
 
@@ -97,7 +97,7 @@ Keep tests in `src/` (`__tests__/*-test.ts[x]`). Expo Router treats every file i
   - `ApiError` for a non-2xx response. The RFC 9457 Problem Details are parsed into `status`, `type`, `title`, `traceId`, `fieldErrors` and `retryAfterSeconds`.
   - `NetworkError` when no response arrives.
 - **Contract types** (`src/api/types.ts`). They mirror `docs/openapi.yaml`: `Me`, `StudentProfile`, `Organization`, `Publication` and `Page<T>`.
-- **Auth.** The `Authorization: Bearer` header is added only when something calls `setAccessTokenProvider(fn)` (`src/api/auth.ts`). The identity provider and pilot issuer/client configuration are still pending. Until the OIDC provider is configured, no token provider is registered and the API sends no Authorization header.
+- **Auth.** The `Authorization: Bearer` header is added only when something calls `setAccessTokenProvider(fn)` (`src/api/auth.ts`). Auth0 Free has been selected for the pilot, but the tenant and Native app have not yet been created. The mobile OIDC flow is not implemented yet, so no token provider is registered and the API sends no Authorization header.
 - **Mocks.** Features call `nadinaApi` from `src/lib/dataSource.ts`, which picks the HTTP implementation (`src/api/nadinaApi.ts`) or the mock (`src/mocks/mockApi.ts`). Both implement the same `NadinaApi` interface, and the HTTP client never imports mocks.
 - **Retries** (`src/lib/queryClient.ts`, following `docs/API_CONTRACT.md`):
   - Network failures are retried up to 2 times for `GET`, `PUT` and `DELETE`.
