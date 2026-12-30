@@ -10,6 +10,7 @@ public static partial class OrganizationsModule
         Map(api, "GET", "/organizations/{id}/posts", Posts, Student, requiresProfile: true);
         Map(api, "GET", "/posts/{id}", FindPost, Student, requiresProfile: true);
         Map(api, "POST", "/organizations/{id}/posts", Publish, Publisher);
+        Map(api, "GET", "/admin/publications", AdminPublications, Admin);
         Map(api, "GET", "/admin/posts/{id}", FindPostForModeration, Admin);
         Map(api, "PUT", "/admin/posts/{id}/visibility", HidePost, Admin);
     }
@@ -60,6 +61,19 @@ public static partial class OrganizationsModule
 
         var admittedContent = new NewPublication(post.Category, post.Title, post.Body, post.ExternalUrl);
         return content == admittedContent ? Results.Ok(post) : Results.Conflict();
+    }
+
+    private static async Task<IResult> AdminPublications(HttpContext context, PublicationStore store,
+        OrganizationCursor codec, CancellationToken cancel, int limit = 20, string? cursor = null)
+    {
+        if (!ValidLimit(limit)) return LimitError();
+        var accountId = Account(context).AccountId;
+        const string route = "admin-publications";
+        const string filter = "all";
+        var position = cursor is null ? null : codec.Read<TimePosition>(accountId, route, filter, cursor);
+        if (cursor is not null && position is null) return CursorError();
+        var items = await store.AdminPublications(position, limit + 1, cancel);
+        return Results.Ok(codec.Page(items, limit, accountId, route, filter, p => new TimePosition(p.PublishedAt, p.Id)));
     }
 
     private static async Task<IResult> FindPostForModeration(Guid id, PublicationStore store, CancellationToken cancel)
