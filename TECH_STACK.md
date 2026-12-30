@@ -1,6 +1,6 @@
 # Nadina technology stack
 
-The backend uses **ASP.NET Core 10 and C# on .NET 10 LTS**, structured as a modular monolith. It includes PostgreSQL connectivity, health probes and the organization workflow. The mobile dependency versions below are the versions resolved by the repository lockfile. [Mobile lockfile](mobile/package-lock.json)
+The backend uses **ASP.NET Core 10 and C# on .NET 10 LTS**, structured as a modular monolith. It includes PostgreSQL connectivity, health probes, organization workflows, following, publishing and moderation. The mobile dependency versions below come from the frontend branch lockfile. [Mobile lockfile](https://github.com/StarkX-org/Nadina/blob/front/mobile/package-lock.json)
 
 | Area | Baseline | Rationale |
 | --- | --- | --- |
@@ -13,11 +13,11 @@ The backend uses **ASP.NET Core 10 and C# on .NET 10 LTS**, structured as a modu
 | Design | Figma and FigJam | Wireframes, prototypes and flow review |
 | Release | Proposed Docker on a managed app platform, managed PostgreSQL, Expo EAS | Repeatable runtime setup and mobile builds. Hosting vendors are open. |
 
-Use the package lockfile and `npx expo install` for mobile dependencies. Install a .NET 10 SDK, PostgreSQL 18, and Git for backend work. Configure the database connection through `ConnectionStrings__Postgres`. Validate backend changes with a Release build, database health probes and PostgreSQL integration tests. Validate mobile changes with type-checking, lint, Jest and device builds. [Local setup](README.md) · [Mobile setup](mobile/README.md)
+Use the package lockfile and `npx expo install` for mobile dependencies. Install a .NET 10 SDK, PostgreSQL 18, and Git for backend work. Configure the database connection through `ConnectionStrings__Postgres`. Validate backend changes with a Release build, database health probes and PostgreSQL integration tests. Validate mobile changes with type-checking, lint, Jest and device builds. [Local setup](README.md) · [Mobile setup](https://github.com/StarkX-org/Nadina/blob/front/mobile/README.md)
 
 ## Architecture
 
-The API host composes Operations and Organizations and owns cross-cutting HTTP behavior. Operations provides the shared PostgreSQL pool and probes. Organizations handles application and review writes and reads the identity, follows and publication schemas to serve organization views. The first implementation also owns student profile onboarding. The product design assigns dedicated boundaries to Identity, Publications and Follows as those features expand. Keep the host deployable as one process and use PostgreSQL transactions for lifecycle changes.
+The API host composes Operations and Organizations and owns cross-cutting HTTP behavior. Operations provides the shared PostgreSQL pool and probes. The product project has dedicated organization, follows and publication stores. Organizations owns application and review writes, Follows owns follow relationships and the feed read, and Publications owns publishing and post moderation. Routes share the account and role checks, and data changes use PostgreSQL transaction boundaries. The host deploys as one process.
 
 ## References
 

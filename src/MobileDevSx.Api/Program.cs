@@ -22,6 +22,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     options.Audience = builder.Configuration["Authentication:Audience"];
     options.MapInboundClaims = false;
     options.IncludeErrorDetails = false;
+    options.TokenValidationParameters.IgnoreTrailingSlashWhenValidatingAudience = false;
 });
 builder.Services.AddAuthorization();
 builder.Services.AddDataProtection();

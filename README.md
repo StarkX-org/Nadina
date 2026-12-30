@@ -1,10 +1,10 @@
 # Nadina
 
-Nadina connects university students with IT companies and technical teams. The ASP.NET Core host composes the backend modules into one deployable application. It provides health probes, student onboarding, organization applications and admin review, and organization and publication reads for students.
+Nadina connects university students with IT companies and technical teams. The ASP.NET Core host composes the backend modules into one deployable application. It provides health probes, student onboarding, organization discovery, follows and the feed, organization applications, publishing, and administrator review and moderation.
 
 ## Run locally
 
-1. Install a serviced .NET 10 SDK and PostgreSQL 18 with `pg_trgm` available. Create an empty `nadina_dev` database with a development-only login and apply the migrations.
+1. Install a serviced .NET 10 SDK with runtime 10.0.16 or newer and PostgreSQL 18 with `pg_trgm` available. Create an empty `nadina_dev` database with a development-only login and apply the migrations.
 
    ```powershell
    psql -X -h localhost -U nadina_dev -d nadina_dev -f database/migrate.sql
@@ -29,7 +29,17 @@ Nadina connects university students with IT companies and technical teams. The A
 
 ## Product API access
 
-Set `Authentication__Authority` to the HTTPS metadata authority of the chosen OpenID Connect provider and `Authentication__Audience` to the audience the provider issues for this API. Send its JWT access token as a bearer token. An operator provisions each pilot account in `identity.accounts` with the exact validated token issuer and subject and the assigned application role. The provider and pilot provisioning workflow are pending team decisions.
+Set `Authentication__Authority` to the HTTPS metadata authority of the chosen OpenID Connect provider and `Authentication__Audience` to the exact audience the provider issues for the API. Send the JWT access token as a bearer token. The provider and deployment settings are team decisions.
+
+Pilot access tokens need a valid signature, an unexpired `exp`, the selected provider's `iss`, a stable `sub` and the API's `aud`. Nadina looks up the role by `(iss, sub)` in `identity.accounts`.
+
+After applying the migrations, a database operator provisions each approved pilot account. Use the exact issuer and subject from the identity provider's approved pilot roster. Choose `student`, `publisher` or `admin` according to that roster. For example, use a synthetic student in a local database.
+
+```powershell
+psql -X -d nadina_dev -v 'pilot_issuer=https://identity.example.org/' -v 'pilot_subject=pilot-student-01' -v 'pilot_role=student' -f database/provision-pilot-account.sql
+```
+
+Repeating the same issuer, subject and role returns the existing account ID. A conflicting role fails without changing the existing account. A student completes their profile through the API after sign-in. [Role rules](docs/ROLES_PERMISSIONS.md)
 
 Deploy replicas with the same ASP.NET Core Data Protection application name and shared, persistent key storage so a cursor issued by one replica can be read by another. [Implemented routes and response formats](docs/API_CONTRACT.md)
 
@@ -49,13 +59,13 @@ The tests create synthetic accounts and data and validate signed tokens against 
 | --- | --- |
 | `MobileDevSx.Api` | ASP.NET Core composition root, configuration, validation and Problem Details |
 | `MobileDevSx.Operations` | Health endpoints, connection pool registration and PostgreSQL readiness |
-| `MobileDevSx.Organizations` | Organization application and review workflow, student onboarding and student read endpoints |
+| `MobileDevSx.Organizations` | Organization and identity workflows, with dedicated Follows and Publications endpoints and stores |
 
 The API host leaves schema changes to the separate migration command. The technology stack documents the product module boundaries as implementation expands. [Technology stack](TECH_STACK.md)
 
 ## Mobile
 
-The student app in `mobile/` uses Expo SDK 58, Expo Router, TanStack Query and TypeScript. It needs Node.js 22 (22.13 or newer), runs on an Android phone through Expo Go and supports mock data. [Mobile setup](mobile/README.md)
+The student app lives on the `front` branch. It uses Expo SDK 58, Expo Router, TanStack Query and TypeScript. It needs Node.js 22 (22.13 or newer), runs on an Android phone through Expo Go and supports mock data. [Mobile setup](https://github.com/StarkX-org/Nadina/blob/front/mobile/README.md)
 
 ## Review material
 

@@ -7,5 +7,6 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Npgsql" Version="10.0.4" />
+    <EmbeddedResource Include="../../database/queries/student-feed.sql" LogicalName="Nadina.StudentFeed.sql" />
   </ItemGroup>
 </Project>
