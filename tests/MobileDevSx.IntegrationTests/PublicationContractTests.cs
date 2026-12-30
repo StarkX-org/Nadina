@@ -195,7 +195,12 @@ public sealed partial class OrganizationContractTests
             var created = await Json(await Publish(publisher, organizationId, Guid.NewGuid().ToString(),
                 new { category = "post", title = $"Listing {i}", body = "Moderation fixture" }),
                 HttpStatusCode.Created, PublicationFields);
-            createdIds.Add(created.GetProperty("id").GetGuid());
+            var createdId = created.GetProperty("id").GetGuid();
+            createdIds.Add(createdId);
+            // Put these fixtures ahead of publications left by other integration scenarios in the shared test database.
+            await Execute(host.Database,
+                "UPDATE publications.publications SET published_at = CURRENT_TIMESTAMP + (@offset * INTERVAL '1 second') WHERE id = @id",
+                ("offset", i), ("id", createdId));
         }
 
         await NoContent(await admin.PutAsJsonAsync($"admin/posts/{createdIds[0]}/visibility", new { visibility = "hidden" }));
