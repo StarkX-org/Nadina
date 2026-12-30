@@ -10,6 +10,8 @@ internal sealed record ManagedOrganization(Guid Id, string Kind, string Name, st
     DateTime CreatedAt, DateTime? ReviewedAt, string? RejectionReason);
 internal sealed record Publication(Guid Id, Guid OrganizationId, string Category, string Title, string Body,
     string? ExternalUrl, string Visibility, DateTime PublishedAt);
+internal sealed record AdminPublication(Guid Id, Guid OrganizationId, string OrganizationName, string Category,
+    string Title, string Body, string? ExternalUrl, string Visibility, DateTime PublishedAt);
 internal sealed record Page<T>(IReadOnlyList<T> Items, string? NextCursor);
 internal sealed record OrganizationApplication(string? Kind, string? Name, string? Description);
 internal sealed record OrganizationDecision(string? Status, JsonElement Reason);
