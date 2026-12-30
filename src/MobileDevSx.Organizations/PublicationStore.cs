@@ -42,6 +42,16 @@ internal sealed class PublicationStore(ProductDatabase database)
         return posts;
     }
 
+    public Task<List<AdminPublication>> AdminPublications(TimePosition? cursor, int count, CancellationToken cancel) =>
+        database.Many("""
+            SELECT p.id, p.organization_id, o.name, p.category, p.title, p.body, p.external_url, p.visibility, p.published_at
+            FROM publications.publications p
+            JOIN organizations.organizations o ON o.id = p.organization_id
+            WHERE ($1 IS NULL OR (p.published_at, p.id) < ($1, $2))
+            ORDER BY p.published_at DESC, p.id DESC LIMIT $3
+            """, MapAdminPublication, cancel, Arg(NpgsqlDbType.TimestampTz, cursor?.Time),
+            Arg(NpgsqlDbType.Uuid, cursor?.Id), Arg(NpgsqlDbType.Integer, count));
+
     public Task<Publication?> FindPublishedPost(Guid id, CancellationToken cancel) => database.One($"""
         SELECT {PublicationFields} FROM publications.publications p
         JOIN organizations.organizations o ON o.id = p.organization_id AND o.status = 'approved'
@@ -96,6 +106,9 @@ internal sealed class PublicationStore(ProductDatabase database)
             """, Arg(NpgsqlDbType.Uuid, admin), Arg(NpgsqlDbType.Uuid, id));
         return await cmd.ExecuteScalarAsync(cancel) is true;
     }
+
+    private static AdminPublication MapAdminPublication(NpgsqlDataReader r) => new(r.GetGuid(0), r.GetGuid(1),
+        r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5), OptionalString(r, 6), r.GetString(7), r.GetDateTime(8));
 
     internal static Publication MapPublication(NpgsqlDataReader r) => new(r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3), r.GetString(4),
         OptionalString(r, 5), r.GetString(6), r.GetDateTime(7));
