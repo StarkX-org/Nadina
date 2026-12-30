@@ -84,5 +84,5 @@ Publish keys are scoped to an organization. The server trims surrounding whitesp
 ## Mobile and Backend sign-off
 
 - Confirm role handling, field names, errors, pagination and publish retries with the client.
-- Agree on the provider, test issuer, API audience and native redirect URI. Verify sign-in and token refresh on a real device, then verify `GET /me`, a student read and a permission denial against the preview API.
+- Configure the selected Auth0 tenant, exact issuer, API audience (`https://nadina-api`), Native application client ID and redirect URI. Verify sign-in and token refresh on a real device, then verify `GET /me`, a student read and a permission denial against the preview API.
 - Record the preview URL and the Mobile and Backend agreement. Store credentials outside the repository.
