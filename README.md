@@ -29,7 +29,7 @@ Nadina connects university students with IT companies and technical teams. The A
 
 ## Product API access
 
-Set `Authentication__Authority` to the HTTPS metadata authority of the chosen OpenID Connect provider and `Authentication__Audience` to the exact audience the provider issues for the API. Send the JWT access token as a bearer token. The provider and deployment settings are team decisions.
+Nadina uses **Auth0 Free** for the pilot identity provider. The Free plan currently includes up to 25,000 monthly active users at $0. Create one Auth0 tenant and one API in that tenant. Set the API Identifier to `https://nadina-api` (this is the JWT audience, not a network endpoint). Set `Authentication__Authority` to the tenant's exact issuer URL, including its trailing slash (for example, `https://YOUR_TENANT.REGION.auth0.com/`). `Authentication__Audience` defaults to `https://nadina-api` in `appsettings.json`; override it only if the Auth0 API Identifier is deliberately changed. Configure the mobile application as a Native app using Authorization Code + PKCE; never put a client secret in the mobile app. Store the actual tenant domain and native client ID in deployment/mobile configuration, not in source control. Until the tenant is created, the issuer and client ID remain environment-specific values and live sign-in cannot be verified.
 
 Pilot access tokens need a valid signature, an unexpired `exp`, the selected provider's `iss`, a stable `sub` and the API's `aud`. Nadina looks up the role by `(iss, sub)` in `identity.accounts`.
 

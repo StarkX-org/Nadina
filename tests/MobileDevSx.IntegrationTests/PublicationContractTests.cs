@@ -180,6 +180,52 @@ public sealed partial class OrganizationContractTests
         Assert.Equal("hidden", retryAfterHide.GetProperty("visibility").GetString());
     }
 
+    [Fact]
+    public async Task Admin_publication_listing_is_role_protected_paginated_and_includes_hidden_posts()
+    {
+        await using var host = await StartHost();
+        using var student = host.Client("student");
+        using var publisher = host.Client("publisher");
+        using var admin = host.Client("admin");
+
+        var organizationId = await CreateOrganization(publisher, admin, "Admin listing");
+        var createdIds = new List<Guid>();
+        for (var i = 1; i <= 3; i++)
+        {
+            var created = await Json(await Publish(publisher, organizationId, Guid.NewGuid().ToString(),
+                new { category = "post", title = $"Listing {i}", body = "Moderation fixture" }),
+                HttpStatusCode.Created, PublicationFields);
+            var createdId = created.GetProperty("id").GetGuid();
+            createdIds.Add(createdId);
+            // Put these fixtures ahead of publications left by other integration scenarios in the shared test database.
+            await Execute(host.Database,
+                "UPDATE publications.publications SET published_at = CURRENT_TIMESTAMP + (@offset * INTERVAL '1 second') WHERE id = @id",
+                ("offset", i), ("id", createdId));
+        }
+
+        await NoContent(await admin.PutAsJsonAsync($"admin/posts/{createdIds[0]}/visibility", new { visibility = "hidden" }));
+        await Problem(await student.GetAsync("admin/publications"), HttpStatusCode.Forbidden);
+
+        var firstPage = await Json(await admin.GetAsync("admin/publications?limit=2"), HttpStatusCode.OK,
+            "items", "nextCursor");
+        var firstItems = firstPage.GetProperty("items").EnumerateArray().ToArray();
+        Assert.Equal(2, firstItems.Length);
+        Assert.All(firstItems, item => Assert.Equal("Admin listing", item.GetProperty("organizationName").GetString()));
+        var cursor = firstPage.GetProperty("nextCursor").GetString();
+        Assert.NotNull(cursor);
+
+        var secondPage = await Json(await admin.GetAsync($"admin/publications?limit=2&cursor={cursor}"),
+            HttpStatusCode.OK, "items", "nextCursor");
+        var secondItems = secondPage.GetProperty("items").EnumerateArray().ToArray();
+        Assert.Single(secondItems);
+        Assert.Equal(JsonValueKind.Null, secondPage.GetProperty("nextCursor").ValueKind);
+        var listedIds = firstItems.Concat(secondItems).Select(item => item.GetProperty("id").GetGuid()).ToHashSet();
+        Assert.True(createdIds.ToHashSet().SetEquals(listedIds));
+        Assert.Contains(firstItems.Concat(secondItems), item => item.GetProperty("visibility").GetString() == "hidden");
+        await Problem(await admin.GetAsync($"admin/organizations?cursor={cursor}"), HttpStatusCode.BadRequest);
+        await Problem(await admin.GetAsync("admin/publications?limit=51"), HttpStatusCode.BadRequest);
+    }
+
     private static async Task<Guid> CreateOrganization(HttpClient publisher, HttpClient admin, string name)
     {
         var created = await Apply(publisher, name, "company");

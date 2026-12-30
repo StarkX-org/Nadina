@@ -1,0 +1,55 @@
+name: Backend CI
+
+on:
+  pull_request:
+    branches: [backend]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "database/**"
+      - "docs/openapi.yaml"
+      - ".github/workflows/backend-ci.yml"
+  push:
+    branches: [backend]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "database/**"
+      - "docs/openapi.yaml"
+      - ".github/workflows/backend-ci.yml"
+
+jobs:
+  build-and-integration-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nadina_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nadina_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: postgres
+      NADINA_TEST_POSTGRES: Host=localhost;Port=5432;Database=nadina_test;Username=postgres;Password=postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Apply database migrations
+        run: psql -h localhost -U postgres -d nadina_test -v ON_ERROR_STOP=1 -f database/migrate.sql
+      - name: Build API
+        run: dotnet build src/MobileDevSx.Api/MobileDevSx.Api.csproj --configuration Release
+      - name: Run PostgreSQL integration tests
+        run: dotnet test tests/MobileDevSx.IntegrationTests/MobileDevSx.IntegrationTests.csproj --configuration Release --logger "console;verbosity=normal"

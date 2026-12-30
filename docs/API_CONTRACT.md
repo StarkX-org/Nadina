@@ -30,11 +30,12 @@ Every route is relative to `/api/v1`. `GET` routes have no JSON request body. Fi
 | `PATCH /organizations/{id}` | Approved owner | `description` required, nullable, up to 2,000 | `200 ManagedOrganization` |
 | `POST /organizations/{id}/posts` | Approved owner | `category`, `title` (1–160), `body` (1–5,000), optional absolute HTTPS `externalUrl` without credentials (up to 2,048) and required `Idempotency-Key` UUID header | `201 Publication` on creation. An identical retry returns `200` with the current record, including its visibility |
 | `GET /admin/organizations` | Admin | `status` optional, default `pending`, plus pagination | `200 Page<ManagedOrganization>` |
+| `GET /admin/publications` | Admin | Pagination | `200 Page<AdminPublication>` ordered by `publishedAt DESC, id DESC`; includes published and hidden posts |
 | `PUT /admin/organizations/{id}/decision` | Admin | `status` (`approved` or `rejected`), `reason` required for rejection (1–500), omitted on approval | `200 ManagedOrganization`; an identical repeat returns the recorded result |
 | `GET /admin/posts/{id}` | Admin | Publication ID | `200 Publication` for a specific published or hidden post, with or without a report |
 | `PUT /admin/posts/{id}/visibility` | Admin | `{ "visibility": "hidden" }` | `204`, including an already-hidden item |
 
-`Organization` includes `id`, `kind`, `name`, nullable `description` and `isFollowed` for the current student. `ManagedOrganization` includes `id`, `kind`, `name`, nullable `description`, `status`, `createdAt`, nullable `reviewedAt` and nullable `rejectionReason`. `Publication` includes `id`, `organizationId`, `category`, `title`, `body`, nullable `externalUrl`, `visibility` (`published` or `hidden`) and `publishedAt`. Categories are `post`, `announcement`, `course`, `training`, and `event`.
+`Organization` includes `id`, `kind`, `name`, nullable `description` and `isFollowed` for the current student. `ManagedOrganization` includes `id`, `kind`, `name`, nullable `description`, `status`, `createdAt`, nullable `reviewedAt` and nullable `rejectionReason`. `Publication` includes `id`, `organizationId`, `category`, `title`, `body`, nullable `externalUrl`, `visibility` (`published` or `hidden`) and `publishedAt`. `AdminPublication` adds `organizationName` for the admin listing. Categories are `post`, `announcement`, `course`, `training`, and `event`.
 
 ## JSON examples
 
@@ -83,5 +84,5 @@ Publish keys are scoped to an organization. The server trims surrounding whitesp
 ## Mobile and Backend sign-off
 
 - Confirm role handling, field names, errors, pagination and publish retries with the client.
-- Agree on the provider, test issuer, API audience and native redirect URI. Verify sign-in and token refresh on a real device, then verify `GET /me`, a student read and a permission denial against the preview API.
+- Configure the selected Auth0 tenant, exact issuer, API audience (`https://nadina-api`), Native application client ID and redirect URI. Verify sign-in and token refresh on a real device, then verify `GET /me`, a student read and a permission denial against the preview API.
 - Record the preview URL and the Mobile and Backend agreement. Store credentials outside the repository.
