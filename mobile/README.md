@@ -7,8 +7,8 @@ The Nadina student app for Android and iOS, built with React Native, Expo and Ty
 | Runtime | Expo SDK 58 (`expo ~58.1.0`), React Native 0.88.1, React 19.3 |
 | Navigation | Expo Router (file-based routes in `app/`) |
 | Server state | TanStack Query v5 |
-| Forms | React Hook Form + Zod (helpers ready, no forms yet) |
-| Secure storage | `expo-secure-store` (installed, not used until auth is built) |
+| Forms | React Hook Form + Zod (student profile setup is wired to the API) |
+| Secure storage | `expo-secure-store` (available for the OIDC token integration) |
 | Tests | Jest 30 with `jest-expo` and React Native Testing Library |
 
 ## Requirements
@@ -76,7 +76,7 @@ Run `npm run typecheck`, `npm run lint` and `npm test` before opening a pull req
 app/                       Expo Router routes (screens and layouts only)
   _layout.tsx              Root stack + TanStack Query provider
   index.tsx                Entry; redirects to the Feed tab for now
-  (onboarding)/            Student profile setup
+  (onboarding)/            Student profile setup (PUT /me/student-profile)
   (tabs)/                  Feed, Discover, Profile
   organizations/[id].tsx   Organization details
 src/
@@ -97,13 +97,13 @@ Keep tests in `src/` (`__tests__/*-test.ts[x]`). Expo Router treats every file i
   - `ApiError` for a non-2xx response. The RFC 9457 Problem Details are parsed into `status`, `type`, `title`, `traceId`, `fieldErrors` and `retryAfterSeconds`.
   - `NetworkError` when no response arrives.
 - **Contract types** (`src/api/types.ts`). They mirror `docs/openapi.yaml`: `Me`, `StudentProfile`, `Organization`, `Publication` and `Page<T>`.
-- **Auth.** The `Authorization: Bearer` header is added only when something calls `setAccessTokenProvider(fn)` (`src/api/auth.ts`). The identity provider hasn't been chosen yet, so nothing registers one and no header is sent.
+- **Auth.** The `Authorization: Bearer` header is added only when something calls `setAccessTokenProvider(fn)` (`src/api/auth.ts`). The identity provider and pilot issuer/client configuration are still pending. Until the OIDC provider is configured, no token provider is registered and the API sends no Authorization header.
 - **Mocks.** Features call `nadinaApi` from `src/lib/dataSource.ts`, which picks the HTTP implementation (`src/api/nadinaApi.ts`) or the mock (`src/mocks/mockApi.ts`). Both implement the same `NadinaApi` interface, and the HTTP client never imports mocks.
 - **Retries** (`src/lib/queryClient.ts`, following `docs/API_CONTRACT.md`):
   - Network failures are retried up to 2 times for `GET`, `PUT` and `DELETE`.
   - `POST` is never retried automatically. Publishing reuses its `Idempotency-Key` for a manual retry.
   - HTTP error responses (4xx and 5xx) are never retried automatically. `ErrorState` offers a retry button instead.
-- **Forms.** `useZodForm(schema)` connects React Hook Form to Zod. `applyServerFieldErrors()` maps a 400 response's `errors` onto form fields so the user's input is kept.
+- **Forms.** Student profile setup uses `useZodForm(studentProfileSchema)` and submits to `PUT /me/student-profile`. `applyServerFieldErrors()` maps a 400 response's `errors` onto form fields so the user's input is kept.
 
 ## Troubleshooting
 
