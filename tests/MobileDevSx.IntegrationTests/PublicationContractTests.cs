@@ -215,7 +215,7 @@ public sealed partial class OrganizationContractTests
         Assert.Single(secondItems);
         Assert.Equal(JsonValueKind.Null, secondPage.GetProperty("nextCursor").ValueKind);
         var listedIds = firstItems.Concat(secondItems).Select(item => item.GetProperty("id").GetGuid()).ToHashSet();
-        Assert.Equal(createdIds.ToHashSet(), listedIds);
+        Assert.True(createdIds.ToHashSet().SetEquals(listedIds));
         Assert.Contains(firstItems.Concat(secondItems), item => item.GetProperty("visibility").GetString() == "hidden");
         await Problem(await admin.GetAsync($"admin/organizations?cursor={cursor}"), HttpStatusCode.BadRequest);
         await Problem(await admin.GetAsync("admin/publications?limit=51"), HttpStatusCode.BadRequest);
